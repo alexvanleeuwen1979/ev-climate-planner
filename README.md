@@ -8,6 +8,8 @@ The download count includes repeat and test downloads. It may take a little time
 
 Open the downloaded APK on Android 8.0 or later. Each version remains available under its own release tag.
 
+**Tried the app?** Please [share your feedback on GitHub](https://github.com/alexvanleeuwen1979/ev-climate-planner/issues). Include your Kia model, model year, country, app version, and what worked or where you got stuck. Please leave out your VIN, credentials, location, and raw logs.
+
 An independent Android app for scheduling remote cabin climate on compatible European Kia vehicles. Live vehicle testing so far has been on a European Kia e-Niro. The app can link other Kia models exposed by the European Kia Connect service and lets you choose a vehicle if your account contains more than one. It controls one selected vehicle at a time. Model, model year, trim, country and Kia Connect capabilities can affect what works. This project is unaffiliated with Kia. Choose Dutch, English, German, French or Spanish in Settings. The app follows a supported phone language initially and otherwise uses English.
 
 ## Latest release — 0.6.3 · Cockpit

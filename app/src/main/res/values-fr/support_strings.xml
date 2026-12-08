@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_updates">Rechercher des mises à jour</string>
+    <string name="support_checking">Vérification de la dernière version GitHub…</string>
+    <string name="support_versions">Version installée : %1$s\nDernière version stable : %2$s</string>
+    <string name="support_new_available">Une nouvelle version est disponible.</string>
+    <string name="support_up_to_date">Aucune version stable plus récente disponible.</string>
+    <string name="support_release_notes">Notes de version</string>
+    <string name="support_download">Télécharger le fichier APK</string>
+    <string name="support_update_failed">La vérification a échoué. Vous pouvez ouvrir GitHub pour vérifier manuellement.</string>
+    <string name="support_browser_missing">Aucun navigateur disponible pour ouvrir ce lien.</string>
+    <string name="support_diagnostic">Exporter un rapport de diagnostic</string>
+    <string name="support_diagnostic_privacy">Inclut la version, certains paramètres techniques et les codes des événements des sept derniers jours. Aucun identifiant de connexion ou de véhicule, aucune coordonnée, aucun nom de profil ni message brut. Vérifiez le fichier enregistré avant de le partager.</string>
+</resources>

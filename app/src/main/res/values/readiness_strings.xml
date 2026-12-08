@@ -1,0 +1,11 @@
+<resources>
+    <string name="readiness_title">Check before departure</string>
+    <string name="readiness_setting">Warn before a planned start</string>
+    <string name="readiness_account">Account connection needs attention</string>
+    <string name="readiness_network">No validated internet connection</string>
+    <string name="readiness_alarms">Exact-alarm permission is missing</string>
+    <string name="readiness_notifications">Notifications are disabled</string>
+    <string name="readiness_ok">Local checks passed. Kia availability is checked when starting.</string>
+    <string name="readiness_latency_setting">Learn start delay</string>
+    <string name="readiness_latency_detail">%1$d s earlier for ready-by departures · %2$d confirmed samples. Starts after at least 3 samples, maximum 120 s.</string>
+</resources>

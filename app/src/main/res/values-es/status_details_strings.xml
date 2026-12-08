@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_details_title">Actualidad de los datos del vehículo</string>
+    <string name="status_details_refresh">Actualizar estado del vehículo</string>
+    <string name="why_start_title">¿Por qué no se inició?</string>
+    <string name="status_details_unknown">Desconocido</string>
+    <string name="status_details_locked">Bloqueadas</string>
+    <string name="status_details_unlocked">Desbloqueadas</string>
+    <string name="status_details_battery">Batería</string>
+    <string name="status_details_doors">Bloqueo de puertas</string>
+    <string name="status_details_location">Ubicación del vehículo</string>
+    <string name="status_details_cached">Estas son las últimas mediciones recibidas de Kia, no datos en directo. La actualización respeta los límites de solicitudes compartidos. No se muestran coordenadas.</string>
+    <string name="status_details_age">Hace %1$d min</string>
+    <string name="status_details_start_confirmed">Último inicio confirmado por Kia</string>
+    <string name="status_details_start_failed">Último inicio fallido</string>
+    <string name="status_details_start_skipped">Último inicio omitido</string>
+    <string name="status_details_last_reason">Último motivo registrado</string>
+    <string name="status_details_no_result">Todavía no hay resultados de inicio registrados.</string>
+</resources>

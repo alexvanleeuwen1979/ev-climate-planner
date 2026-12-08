@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_updates">Buscar actualizaciones</string>
+    <string name="support_checking">Comprobando la última versión de GitHub…</string>
+    <string name="support_versions">Instalada: %1$s\nÚltima versión estable: %2$s</string>
+    <string name="support_new_available">Hay una nueva versión disponible.</string>
+    <string name="support_up_to_date">No hay una versión estable más reciente.</string>
+    <string name="support_release_notes">Notas de la versión</string>
+    <string name="support_download">Descargar APK</string>
+    <string name="support_update_failed">No se pudo completar la comprobación. Puedes abrir GitHub para comprobarlo manualmente.</string>
+    <string name="support_browser_missing">No hay ningún navegador disponible para abrir este enlace.</string>
+    <string name="support_diagnostic">Exportar informe de diagnóstico</string>
+    <string name="support_diagnostic_privacy">Incluye la versión, ciertos ajustes técnicos y códigos de eventos de los últimos siete días. Sin credenciales, identificadores del vehículo, coordenadas, nombres de perfiles ni mensajes sin filtrar. Revisa el archivo guardado antes de compartirlo.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="readiness_title">Controle voor vertrek</string>
+    <string name="readiness_setting">Waarschuwen voor een geplande start</string>
+    <string name="readiness_account">Accountkoppeling heeft aandacht nodig</string>
+    <string name="readiness_network">Geen bevestigde internetverbinding</string>
+    <string name="readiness_alarms">Toestemming voor exacte alarmen ontbreekt</string>
+    <string name="readiness_notifications">Meldingen staan uit</string>
+    <string name="readiness_ok">Lokale controles geslaagd. Kia-beschikbaarheid wordt bij de start gecontroleerd.</string>
+    <string name="readiness_latency_setting">Opstartvertraging leren</string>
+    <string name="readiness_latency_detail">%1$d s eerder voor vertrekplanningen · %2$d bevestigde metingen. Vanaf 3 metingen, maximaal 120 s.</string>
+</resources>

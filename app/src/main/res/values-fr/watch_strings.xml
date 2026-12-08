@@ -1,0 +1,15 @@
+<resources>
+    <string name="watch_test_title">Test de montre</string>
+    <string name="watch_test_body">Test uniquement : ces boutons ne commandent pas la voiture.</string>
+    <string name="watch_test_success">Action de test reçue. Aucune commande Kia envoyée.</string>
+    <string name="watch_stop_title">Arrêter le climat</string>
+    <string name="watch_stop_wait">Arrêt demandé. En attente de confirmation Kia.</string>
+    <string name="watch_stop_confirmed">Kia a confirmé l’arrêt de la climatisation.</string>
+    <string name="watch_stop_failed">Arrêt non confirmé. Consultez les notifications.</string>
+    <string name="watch_extended_title">Période prolongée</string>
+    <string name="watch_extended_body">Nouvelle fin estimée : %s</string>
+    <string name="watch_active_title">Climatisation active</string>
+    <string name="watch_stop_hint">Arrêter cette période depuis la montre.</string>
+    <string name="watch_test_setting">Tester la notification de montre</string>
+    <string name="skip_next_departure">Ignorer le prochain départ</string>
+</resources>

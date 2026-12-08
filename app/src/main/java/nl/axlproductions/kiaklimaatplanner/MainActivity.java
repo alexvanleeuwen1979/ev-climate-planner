@@ -206,6 +206,23 @@ public final class MainActivity extends Activity {
         var reports = card(sections[2], t(R.string.overview_and_diagnosis));
         addButton(reports, t(R.string.open_monthly_overview), false, this::showMonth);
         addButton(reports, t(R.string.export_private_log), false, this::choosePrivateLog);
+        addButton(reports, t(R.string.support_diagnostic), false, () -> new AlertDialog.Builder(this)
+            .setTitle(t(R.string.support_diagnostic)).setMessage(t(R.string.support_diagnostic_privacy))
+            .setNegativeButton(t(R.string.cancel), null)
+            .setPositiveButton(t(R.string.export_private_log), (dialog, which) -> {
+                try { pendingDiagnostic = SupportTools.diagnosticReport(this); }
+                catch (org.json.JSONException error) { Toast.makeText(this, t(R.string.support_update_failed), Toast.LENGTH_LONG).show(); return; }
+                startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json").putExtra(Intent.EXTRA_TITLE, "ev-climate-diagnostic.json"), EXPORT_DIAGNOSTIC);
+            }).show());
+        addButton(reports, t(R.string.support_updates), false, () -> SupportTools.checkForUpdates(this));
+        addButton(reports, t(R.string.why_start_title), false, () -> new AlertDialog.Builder(this)
+            .setTitle(t(R.string.why_start_title)).setMessage(StatusDetails.latestStart(this))
+            .setPositiveButton(t(R.string.close), null).show());
+        addButton(reports, t(R.string.status_details_title), false, () -> new AlertDialog.Builder(this)
+            .setTitle(t(R.string.status_details_title)).setMessage(StatusDetails.freshness(this))
+            .setNeutralButton(t(R.string.status_details_refresh), (dialog, which) -> requestBattery(true))
+            .setPositiveButton(t(R.string.close), null).show());
         var energyLog = card(sections[2], t(R.string.climate_consumption));
         addButton(energyLog, t(R.string.charts_and_overview), false, this::showEnergyReport);
         addButton(energyLog, t(R.string.open_consumption_log), false, this::showEnergyLog);
@@ -234,7 +251,20 @@ public final class MainActivity extends Activity {
         });
         pauseButton = addButton(planning, t(R.string.pause_weekly_planning), false, this::pausePlanning);
         addButton(planning, t(R.string.next_seven_days), false, this::showAgenda);
+        addButton(planning, t(R.string.skip_next_departure), false, () -> {
+            var upcoming = Planner.next(this);
+            if (Planner.upcomingWeekly(prefs, upcoming, System.currentTimeMillis())) applyWeeklyChange(upcoming, 0);
+            else nextStartOptions();
+        });
         addButton(planning, t(R.string.check_next_start), false, this::showPreflight);
+        var learned = heatingChoice(planning, t(R.string.readiness_latency_setting), prefs.getBoolean("learnStartLatency", true));
+        learned.setOnCheckedChangeListener((view, checked) -> {
+            prefs.edit().putBoolean("learnStartLatency", checked).apply(); Planner.schedule(this);
+        });
+        addButton(planning, t(R.string.readiness_title), false, () -> new AlertDialog.Builder(this)
+            .setTitle(t(R.string.readiness_title))
+            .setMessage(DepartureReadiness.summary(this) + "\n\n" + DepartureReadiness.latencySummary(this))
+            .setPositiveButton(t(R.string.close), null).show());
         for (int day = 0; day < DAYS.length; day++) addDay(planning, day);
 
         LinearLayout notifications = card(sections[2], t(R.string.notifications));
@@ -1249,7 +1279,15 @@ public final class MainActivity extends Activity {
         access = text("", 14, MUTED, false);
         accountDetails.addView(access);
         alertToggle(notifications, t(R.string.end_of_period), "notifyWindowEnd");
+        alertToggle(notifications, t(R.string.readiness_setting), "notifyPreflight");
         alertToggle(notifications, t(R.string.extension_reminder_setting), "notifyExtension");
+        addButton(notifications, t(R.string.watch_test_setting), false, () -> {
+            if (!WindowAlerts.permitted(this)) allowAlerts();
+            else {
+                ExtensionReminder.test(this);
+                Toast.makeText(this, t(R.string.watch_test_body), Toast.LENGTH_LONG).show();
+            }
+        });
         alertToggle(notifications, t(R.string.kia_request_limit), "notifyStartLimit");
         var late = heatingChoice(notifications, t(R.string.delay_at_ready_at), prefs.getBoolean("notifyDepartureDelay", false));
         late.setOnCheckedChangeListener((view, checked) -> prefs.edit().putBoolean("notifyDepartureDelay", checked).apply());
@@ -2118,7 +2156,7 @@ public final class MainActivity extends Activity {
             command.run();
             return;
         }
-        if (!biometricAvailable()) {
+        if (Build.VERSION.SDK_INT < 30 || !biometricAvailable()) {
             Toast.makeText(this, t(R.string.biometrics_are_not_available_check_your), Toast.LENGTH_LONG).show();
             return;
         }
@@ -2807,6 +2845,8 @@ public final class MainActivity extends Activity {
             .remove("monitoringStart").remove("monitoredContinuation").remove("observedOffFor")
             .remove("kiaStartLimitedUntil").remove("confirmedManualStopAt").remove("activeRunEnd").remove("activeConfirmedCycles")
             .remove("onceStart").remove("onceEnd")
+            .remove("doorsLocked").remove("doorsMeasuredAt").remove("locationMeasuredAt").remove("latestStartOutcome")
+            .remove("latencySamples").remove("latencyAverage").remove("latencyLastSample")
             .remove("battery").remove("batteryTime").remove("climateEnvironmentTime").remove("climateOutside")
             .remove("climateVehicleTarget").remove("climateTargetRequest").remove("climateRequestedTarget")
             .remove("climateLastOutdoorTime").remove("climateLastOutdoor")

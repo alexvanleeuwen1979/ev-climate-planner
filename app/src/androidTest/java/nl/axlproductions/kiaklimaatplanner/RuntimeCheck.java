@@ -24,7 +24,14 @@ public final class RuntimeCheck extends Instrumentation {
         try {
             Context context = getTargetContext();
             if (!Build.PRODUCT.contains("sdk_gphone")) throw new AssertionError("Emulator test only");
-            if ("persist".equals(phase)) {
+            AppLanguage.select(context, "english-profiles".equals(phase) || "release-improvements".equals(phase) ? 1 : 0);
+            if ("release-improvements".equals(phase)) {
+                SupportToolsCheck.run(context);
+                StatusDetailsCheck.run(context);
+                WatchChecks.run(context);
+                ReadinessChecks.run(context);
+                results.putString("stream", "\nSupport and readiness checks passed.\n");
+            } else if ("persist".equals(phase)) {
                 if (KiaCloud.linked(context)) throw new AssertionError("Unexpected linked account");
                 KiaSessionStore.save(context, FAKE);
                 String stored = context.getSharedPreferences("kia_session", Context.MODE_PRIVATE).getString("sealed", "");

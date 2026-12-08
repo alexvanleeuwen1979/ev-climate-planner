@@ -223,12 +223,14 @@ final class KiaCloud {
                 Planner.note(context, t(R.string.kia_confirms_climate_control_stopped));
             } else {
                 Planner.note(context, t(R.string.kia_does_not_confirm_the_stop));
+                ExtensionReminder.stopResult(context, false);
             }
         } catch (Exception error) {
             if (rateLimitingError(error)) {
                 Planner.rateLimitReached(context, t(R.string.climate_stop));
                 Planner.note(context, t(R.string.climate_stop_not_confirmed_kia_reports));
             } else Planner.note(context, t(R.string.climate_stop_not_confirmed) + problem(error));
+            ExtensionReminder.stopResult(context, false);
         }
     }
 
@@ -336,6 +338,7 @@ final class KiaCloud {
     }
 
     private static void publishBattery(Context context, JSONObject reading) {
+        StatusDetails.captureVehicle(context, reading);
         var prefs = Planner.prefs(context);
         int percentage = reading.optInt("percentage", -1);
         long time = reading.optLong("time", 0);

@@ -76,6 +76,7 @@ final class ClimateIndicator {
     static void update(Context context, JSONObject environment, boolean immediateWeather) {
         var prefs = Planner.prefs(context);
         long now = System.currentTimeMillis();
+        StatusDetails.captureLocation(context, environment);
         long measured = environment.optLong("time", 0);
         float outside = (float) environment.optDouble("outside");
         if (Float.isFinite(outside) && fresh(measured, now, 24 * 60 * Schedule.MINUTE)

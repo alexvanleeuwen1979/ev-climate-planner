@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_updates">Check for updates</string>
+    <string name="support_checking">Checking the latest GitHub release…</string>
+    <string name="support_versions">Installed: %1$s\nLatest stable release: %2$s</string>
+    <string name="support_new_available">A new version is available.</string>
+    <string name="support_up_to_date">No newer stable version is available.</string>
+    <string name="support_release_notes">Release notes</string>
+    <string name="support_download">Download APK</string>
+    <string name="support_update_failed">The update check could not be completed. You can open GitHub to check manually.</string>
+    <string name="support_browser_missing">No browser is available to open this link.</string>
+    <string name="support_diagnostic">Export diagnostic report</string>
+    <string name="support_diagnostic_privacy">Includes app version, selected technical settings and event codes from the last seven days. No login details, vehicle identifiers, coordinates, profile names or raw messages. Review the saved file before sharing.</string>
+</resources>

@@ -190,6 +190,7 @@ def _vehicle_sample(vehicle):
         time=int(updated.timestamp() * 1000) if updated else 0,
         climate=bool(active) if active in (0, 1) else None,
         inUse=_is_in_use(vehicle),
+        locked=bool(vehicle.is_locked) if vehicle.is_locked in (0, 1) else None,
         percentage=vehicle.ev_battery_percentage,
         odometer=vehicle.odometer,
         ignition=bool(ignition) if ignition in (0, 1) else None,

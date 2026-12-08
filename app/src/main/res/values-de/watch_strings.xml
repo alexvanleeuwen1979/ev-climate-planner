@@ -1,0 +1,15 @@
+<resources>
+    <string name="watch_test_title">Uhrentest</string>
+    <string name="watch_test_body">Nur ein Test: Diese Tasten steuern das Auto nicht.</string>
+    <string name="watch_test_success">Testaktion empfangen. Kein Kia-Befehl gesendet.</string>
+    <string name="watch_stop_title">Klima stoppen</string>
+    <string name="watch_stop_wait">Stopp angefordert. Warten auf Kia.</string>
+    <string name="watch_stop_confirmed">Kia hat den Stopp der Klimaanlage bestätigt.</string>
+    <string name="watch_stop_failed">Stopp nicht bestätigt. Bitte App-Meldungen prüfen.</string>
+    <string name="watch_extended_title">Zeitraum verlängert</string>
+    <string name="watch_extended_body">Neues voraussichtliches Ende: %s</string>
+    <string name="watch_active_title">Klima aktiv</string>
+    <string name="watch_stop_hint">Diesen Zeitraum über die Uhr stoppen.</string>
+    <string name="watch_test_setting">Uhrenbenachrichtigung testen</string>
+    <string name="skip_next_departure">Nächste Abfahrt überspringen</string>
+</resources>

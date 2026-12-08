@@ -57,6 +57,7 @@ public final class KiaStartService extends Service {
             context.startForegroundService(new Intent(context, KiaStartService.class).setAction("STOP"));
         } catch (IllegalStateException | SecurityException error) {
             stopping = false;
+            ExtensionReminder.stopResult(context, false);
             Planner.note(context, t(R.string.android_has_blocked_the_climate_command));
         }
     }

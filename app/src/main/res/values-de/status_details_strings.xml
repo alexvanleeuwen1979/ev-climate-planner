@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_details_title">Aktualität der Fahrzeugdaten</string>
+    <string name="status_details_refresh">Fahrzeugstatus aktualisieren</string>
+    <string name="why_start_title">Warum wurde nicht gestartet?</string>
+    <string name="status_details_unknown">Unbekannt</string>
+    <string name="status_details_locked">Verriegelt</string>
+    <string name="status_details_unlocked">Entriegelt</string>
+    <string name="status_details_battery">Akku</string>
+    <string name="status_details_doors">Türverriegelung</string>
+    <string name="status_details_location">Fahrzeugstandort</string>
+    <string name="status_details_cached">Dies sind die zuletzt von Kia erhaltenen Messwerte, keine Live-Daten. Die Aktualisierung nutzt die gemeinsamen Anfragegrenzen. Es werden keine Standortkoordinaten angezeigt.</string>
+    <string name="status_details_age">Vor %1$d Min.</string>
+    <string name="status_details_start_confirmed">Letzter Start von Kia bestätigt</string>
+    <string name="status_details_start_failed">Letzter Start fehlgeschlagen</string>
+    <string name="status_details_start_skipped">Letzter Start übersprungen</string>
+    <string name="status_details_last_reason">Zuletzt erfasster Grund</string>
+    <string name="status_details_no_result">Noch kein Startergebnis erfasst.</string>
+</resources>

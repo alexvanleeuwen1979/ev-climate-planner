@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_updates">Controleren op updates</string>
+    <string name="support_checking">Nieuwste GitHub-release controleren…</string>
+    <string name="support_versions">Geïnstalleerd: %1$s\nNieuwste stabiele versie: %2$s</string>
+    <string name="support_new_available">Er is een nieuwe versie beschikbaar.</string>
+    <string name="support_up_to_date">Er is geen nieuwere stabiele versie beschikbaar.</string>
+    <string name="support_release_notes">Release-opmerkingen</string>
+    <string name="support_download">APK downloaden</string>
+    <string name="support_update_failed">De updatecontrole is niet gelukt. Je kunt GitHub openen om handmatig te controleren.</string>
+    <string name="support_browser_missing">Er is geen browser beschikbaar om deze link te openen.</string>
+    <string name="support_diagnostic">Diagnoserapport exporteren</string>
+    <string name="support_diagnostic_privacy">Bevat de appversie, geselecteerde technische instellingen en gebeurteniscodes van de afgelopen zeven dagen. Geen inloggegevens, voertuigidentificatie, coördinaten, profielnamen of onbewerkte meldingen. Bekijk het opgeslagen bestand voordat je het deelt.</string>
+</resources>

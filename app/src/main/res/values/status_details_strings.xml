@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_details_title">Vehicle data freshness</string>
+    <string name="status_details_refresh">Refresh vehicle status</string>
+    <string name="why_start_title">Why did it not start?</string>
+    <string name="status_details_unknown">Unknown</string>
+    <string name="status_details_locked">Locked</string>
+    <string name="status_details_unlocked">Unlocked</string>
+    <string name="status_details_battery">Battery</string>
+    <string name="status_details_doors">Door locks</string>
+    <string name="status_details_location">Car location</string>
+    <string name="status_details_cached">These are the last measurements received from Kia, not live readings. Refresh uses the shared request limits. No location coordinates are shown.</string>
+    <string name="status_details_age">%1$d min ago</string>
+    <string name="status_details_start_confirmed">Latest start confirmed by Kia</string>
+    <string name="status_details_start_failed">Latest start failed</string>
+    <string name="status_details_start_skipped">Latest start skipped</string>
+    <string name="status_details_last_reason">Last recorded reason</string>
+    <string name="status_details_no_result">No recorded start result yet.</string>
+</resources>

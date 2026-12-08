@@ -1,0 +1,15 @@
+<resources>
+    <string name="watch_test_title">Watchtest</string>
+    <string name="watch_test_body">Alleen een test: deze knoppen bedienen de auto niet.</string>
+    <string name="watch_test_success">Testactie ontvangen. Geen Kia-commando verstuurd.</string>
+    <string name="watch_stop_title">Klimaat stoppen</string>
+    <string name="watch_stop_wait">Stop aangevraagd. Wachten op bevestiging van Kia.</string>
+    <string name="watch_stop_confirmed">Kia heeft bevestigd dat de klimaatregeling gestopt is.</string>
+    <string name="watch_stop_failed">Stop niet bevestigd. Controleer de meldingen in de app.</string>
+    <string name="watch_extended_title">Tijdvak verlengd</string>
+    <string name="watch_extended_body">Nieuw verwacht einde: %s</string>
+    <string name="watch_active_title">Klimaat actief</string>
+    <string name="watch_stop_hint">Stop dit tijdvak vanaf je watch.</string>
+    <string name="watch_test_setting">Watchmelding testen</string>
+    <string name="skip_next_departure">Volgend vertrek overslaan</string>
+</resources>

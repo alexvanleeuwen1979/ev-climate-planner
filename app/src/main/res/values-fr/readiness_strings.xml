@@ -1,0 +1,11 @@
+<resources>
+    <string name="readiness_title">Vérification avant le départ</string>
+    <string name="readiness_setting">Avertir avant un démarrage programmé</string>
+    <string name="readiness_account">Vérifier la connexion du compte</string>
+    <string name="readiness_network">Aucune connexion Internet validée</string>
+    <string name="readiness_alarms">Autorisation des alarmes exactes manquante</string>
+    <string name="readiness_notifications">Notifications désactivées</string>
+    <string name="readiness_ok">Vérifications locales réussies. La disponibilité de Kia est vérifiée au démarrage.</string>
+    <string name="readiness_latency_setting">Apprendre le délai de démarrage</string>
+    <string name="readiness_latency_detail">%1$d s plus tôt pour les départs · %2$d mesures confirmées. À partir de 3 mesures, maximum 120 s.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_details_title">Actualiteit voertuiggegevens</string>
+    <string name="status_details_refresh">Voertuigstatus verversen</string>
+    <string name="why_start_title">Waarom is hij niet gestart?</string>
+    <string name="status_details_unknown">Onbekend</string>
+    <string name="status_details_locked">Vergrendeld</string>
+    <string name="status_details_unlocked">Ontgrendeld</string>
+    <string name="status_details_battery">Accu</string>
+    <string name="status_details_doors">Deurvergrendeling</string>
+    <string name="status_details_location">Autolocatie</string>
+    <string name="status_details_cached">Dit zijn de laatst ontvangen metingen van Kia, geen live gegevens. Verversen gebruikt de gedeelde aanvraaglimieten. Er worden geen locatiecoördinaten getoond.</string>
+    <string name="status_details_age">%1$d min geleden</string>
+    <string name="status_details_start_confirmed">Laatste start bevestigd door Kia</string>
+    <string name="status_details_start_failed">Laatste start mislukt</string>
+    <string name="status_details_start_skipped">Laatste start overgeslagen</string>
+    <string name="status_details_last_reason">Laatst geregistreerde reden</string>
+    <string name="status_details_no_result">Nog geen startresultaat geregistreerd.</string>
+</resources>

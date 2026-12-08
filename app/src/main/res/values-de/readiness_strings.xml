@@ -1,0 +1,11 @@
+<resources>
+    <string name="readiness_title">Prüfung vor Abfahrt</string>
+    <string name="readiness_setting">Vor einem geplanten Start warnen</string>
+    <string name="readiness_account">Kontoverbindung prüfen</string>
+    <string name="readiness_network">Keine bestätigte Internetverbindung</string>
+    <string name="readiness_alarms">Berechtigung für genaue Alarme fehlt</string>
+    <string name="readiness_notifications">Benachrichtigungen sind deaktiviert</string>
+    <string name="readiness_ok">Lokale Prüfungen bestanden. Kia-Verfügbarkeit wird beim Start geprüft.</string>
+    <string name="readiness_latency_setting">Startverzögerung lernen</string>
+    <string name="readiness_latency_detail">%1$d s früher bei Abfahrtsplanung · %2$d bestätigte Messungen. Ab 3 Messungen, maximal 120 s.</string>
+</resources>

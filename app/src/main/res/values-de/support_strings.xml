@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_updates">Nach Updates suchen</string>
+    <string name="support_checking">Neueste GitHub-Version wird geprüft…</string>
+    <string name="support_versions">Installiert: %1$s\nNeueste stabile Version: %2$s</string>
+    <string name="support_new_available">Eine neue Version ist verfügbar.</string>
+    <string name="support_up_to_date">Keine neuere stabile Version verfügbar.</string>
+    <string name="support_release_notes">Versionshinweise</string>
+    <string name="support_download">APK herunterladen</string>
+    <string name="support_update_failed">Die Updateprüfung konnte nicht abgeschlossen werden. Du kannst GitHub zur manuellen Prüfung öffnen.</string>
+    <string name="support_browser_missing">Zum Öffnen dieses Links ist kein Browser verfügbar.</string>
+    <string name="support_diagnostic">Diagnosebericht exportieren</string>
+    <string name="support_diagnostic_privacy">Enthält App-Version, ausgewählte technische Einstellungen und Ereigniscodes der letzten sieben Tage. Keine Anmeldedaten, Fahrzeugkennungen, Koordinaten, Profilnamen oder unbearbeiteten Meldungen. Prüfe die gespeicherte Datei vor dem Teilen.</string>
+</resources>

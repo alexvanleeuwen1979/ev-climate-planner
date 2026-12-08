@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="status_details_title">Actualité des données du véhicule</string>
+    <string name="status_details_refresh">Actualiser l’état du véhicule</string>
+    <string name="why_start_title">Pourquoi le démarrage a-t-il échoué ?</string>
+    <string name="status_details_unknown">Inconnu</string>
+    <string name="status_details_locked">Verrouillées</string>
+    <string name="status_details_unlocked">Déverrouillées</string>
+    <string name="status_details_battery">Batterie</string>
+    <string name="status_details_doors">Verrouillage des portes</string>
+    <string name="status_details_location">Position du véhicule</string>
+    <string name="status_details_cached">Ce sont les dernières mesures reçues de Kia, pas des données en direct. L’actualisation respecte les limites de requêtes communes. Les coordonnées ne sont pas affichées.</string>
+    <string name="status_details_age">Il y a %1$d min</string>
+    <string name="status_details_start_confirmed">Dernier démarrage confirmé par Kia</string>
+    <string name="status_details_start_failed">Dernier démarrage échoué</string>
+    <string name="status_details_start_skipped">Dernier démarrage ignoré</string>
+    <string name="status_details_last_reason">Dernier motif enregistré</string>
+    <string name="status_details_no_result">Aucun résultat de démarrage enregistré.</string>
+</resources>

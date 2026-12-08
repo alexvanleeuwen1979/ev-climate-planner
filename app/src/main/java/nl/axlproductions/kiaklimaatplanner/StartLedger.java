@@ -40,6 +40,9 @@ final class StartLedger {
                 if (previous.compareTo(oldest) < 0) edit.remove(previous);
             }
             edit.apply();
+            Planner.prefs(context).edit().putString("latestStartOutcome", new JSONObject()
+                .put("time", now).put("key", key).put("kind", kind.name())
+                .put("cause", cause == null ? "" : cause.name()).toString()).apply();
         } catch (JSONException ignored) {
             // Statistics never affect a climate start.
         }
@@ -52,6 +55,9 @@ final class StartLedger {
             var entries = new JSONObject(prefs.getString(month, "{}"));
             entries.remove(Kind.SKIPPED.name() + ":" + time);
             prefs.edit().putString(month, entries.toString()).apply();
+            var latest = new JSONObject(Planner.prefs(context).getString("latestStartOutcome", "{}"));
+            if (latest.optLong("key") == time && Cause.USER.name().equals(latest.optString("cause")))
+                Planner.prefs(context).edit().remove("latestStartOutcome").apply();
         } catch (JSONException ignored) {}
     }
 

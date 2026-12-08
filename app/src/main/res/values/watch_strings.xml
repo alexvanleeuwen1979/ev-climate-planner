@@ -1,0 +1,15 @@
+<resources>
+    <string name="watch_test_title">Watch test</string>
+    <string name="watch_test_body">Test only: these buttons do not control the car.</string>
+    <string name="watch_test_success">Test action received. No Kia command was sent.</string>
+    <string name="watch_stop_title">Stop climate</string>
+    <string name="watch_stop_wait">Stop requested. Waiting for Kia confirmation.</string>
+    <string name="watch_stop_confirmed">Kia confirmed that climate control stopped.</string>
+    <string name="watch_stop_failed">Stop was not confirmed. Check the app notifications.</string>
+    <string name="watch_extended_title">Period extended</string>
+    <string name="watch_extended_body">New estimated end: %s</string>
+    <string name="watch_active_title">Climate active</string>
+    <string name="watch_stop_hint">Stop this period from your watch.</string>
+    <string name="watch_test_setting">Test watch notification</string>
+    <string name="skip_next_departure">Skip next departure</string>
+</resources>

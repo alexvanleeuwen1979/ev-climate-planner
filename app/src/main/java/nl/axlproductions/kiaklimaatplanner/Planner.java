@@ -711,6 +711,20 @@ public final class Planner extends BroadcastReceiver {
         return PendingIntent.getBroadcast(context, 1, intent, flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    static long scheduledCommandTime(Context context, Schedule.Slot slot) {
+        if (slot == null) return 0;
+        var prefs = prefs(context);
+        boolean ready = false;
+        if (slot.time() == slot.session() && slot.time() > prefs.getLong("handled", 0) && !isManual(prefs, slot)) {
+            if (isOnce(prefs, slot)) ready = prefs.getBoolean("onceReady", false);
+            else {
+                var window = matchingWindow(prefs, originalWeekly(prefs, slot), ZoneId.systemDefault());
+                ready = window != null && prefs.getBoolean(ClimateProfiles.readyKey(window[0], window[1]), false);
+            }
+        }
+        return slot.time() - (ready ? DepartureReadiness.lead(prefs) : 0);
+    }
+
     static void schedule(Context context) {
         ExtensionReminder.schedule(context);
         mergeManualPlan(context);
@@ -718,13 +732,15 @@ public final class Planner extends BroadcastReceiver {
         AlarmManager manager = context.getSystemService(AlarmManager.class);
         long allowed = nextAllowedStart(context);
         Schedule.Slot slot = next(context);
+        long commandDue = Math.max(scheduledCommandTime(context, slot), allowed);
+        DepartureReadiness.schedule(context, slot, commandDue);
         if (slot == null || !hasAlarmAccess(context)) {
             PendingIntent previous = alarm(context, null, 0, PendingIntent.FLAG_NO_CREATE);
             if (previous != null) manager.cancel(previous);
             return;
         }
         try {
-            long due = Math.max(slot.time(), allowed);
+            long due = commandDue;
             manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, due,
                 alarm(context, slot, due, PendingIntent.FLAG_UPDATE_CURRENT));
         } catch (SecurityException ignored) {
@@ -787,6 +803,7 @@ public final class Planner extends BroadcastReceiver {
         long time = intent.getLongExtra("time", 0);
         long due = intent.getLongExtra("due", time);
         if (ExtensionReminder.receive(context, intent)) return;
+        if (DepartureReadiness.receive(context, intent)) return;
         if (VehicleWatch.ACTION.equals(intent.getAction())) {
             VehicleWatch.receive(context, intent);
             return;
@@ -916,7 +933,9 @@ public final class Planner extends BroadcastReceiver {
         if (KiaCloud.linked(context)) {
             KiaStartService.enqueue(context, slot, wait);
         } else {
-            note(context, t(R.string.missed_time_connect_kia_connect_or));
+            note(context, t(R.string.missed_time_connect_kia_connect_or),
+                slot == null ? 0 : slot.session(), slot == null ? 0 : slot.end(), false,
+                Outcome.UNCONFIRMED, StartLedger.Cause.AUTH);
         }
     }
 
@@ -1174,6 +1193,7 @@ public final class Planner extends BroadcastReceiver {
         if (prefs.getLong("lastStart", 0) != sentAt) return false;
         int minutes = prefs.getInt("pendingDuration", 0);
         if (minutes == 0 || prefs.getLong("unconfirmedHold", 0) == 0) return false;
+        DepartureReadiness.confirmed(context, sentAt, confirmedAt);
         var update = prefs.edit().putLong("confirmedStart", confirmedAt)
             .putLong("cycleEnd", confirmedAt + minutes * Schedule.MINUTE)
             .remove("unconfirmedHold").remove("confirmationDeadline").remove("pendingDuration");
@@ -1414,6 +1434,7 @@ public final class Planner extends BroadcastReceiver {
         }
         update.apply();
         schedule(context);
+        ExtensionReminder.stopResult(context, true);
     }
 
     static void clearCycle(Context context, long sentAt) {

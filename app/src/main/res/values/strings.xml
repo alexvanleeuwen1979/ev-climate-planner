@@ -2,17 +2,17 @@
     <string name="app_name" translatable="false">Kia Climate Control</string>
     <style name="AppThemeBase" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#E6E8EC</item>
+        <item name="android:colorAccent">#D5FA38</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#050505</item>
         <item name="android:navigationBarColor">#050505</item>
-        <item name="android:windowBackground">#050A11</item>
+        <item name="android:windowBackground">#101315</item>
         <item name="android:alertDialogTheme">@style/ObsidianDialog</item>
     </style>
     <style name="AppTheme" parent="AppThemeBase" />
     <style name="ObsidianDialog" parent="@android:style/Theme.Material.Dialog.Alert">
         <item name="android:windowBackground">@drawable/obsidian_dialog</item>
         <item name="android:backgroundDimAmount">0.58</item>
-        <item name="android:colorAccent">#E6E8EC</item>
+        <item name="android:colorAccent">#D5FA38</item>
     </style>
 </resources>

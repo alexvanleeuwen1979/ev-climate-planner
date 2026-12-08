@@ -11,8 +11,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
 final class ClimateTimeline extends View {
-    private static final int TRACK = 0xff4b8bac;
-    private static final int MARK = 0xffb1d6e7;
+    private static final int TRACK = 0xff666b6e;
+    private static final int MARK = 0xffd8dbdd;
     private static final int AMBER = 0xffffb747;
     private static final String CLOCK_PATTERN = "HH:mm";
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -25,7 +25,7 @@ final class ClimateTimeline extends View {
         super(context);
         density = getResources().getDisplayMetrics().density;
         textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP,
-            14, getResources().getDisplayMetrics());
+            12, getResources().getDisplayMetrics());
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -76,16 +76,16 @@ final class ClimateTimeline extends View {
         }
         paint.setColor(now >= start ? AMBER : MARK);
         canvas.drawCircle(current, trackY, 6 * density, paint);
-        paint.setColor(0xff122735);
+        paint.setColor(0xff111416);
         canvas.drawCircle(current, trackY, 3.25f * density, paint);
     }
 
     private void marker(Canvas canvas, float x, float y, String label, boolean elapsed) {
         paint.setColor(elapsed ? AMBER : MARK);
         canvas.drawCircle(x, y, 3 * density, paint);
-        paint.setColor(0xff14344a);
+        paint.setColor(0xff111416);
         canvas.drawCircle(x, y, 1.5f * density, paint);
-        paint.setColor(0xffedf7fc);
+        paint.setColor(0xfff2f4f3);
         paint.setTextAlign(Paint.Align.CENTER);
         canvas.drawText(label, x, y + 9 * density - paint.ascent(), paint);
     }

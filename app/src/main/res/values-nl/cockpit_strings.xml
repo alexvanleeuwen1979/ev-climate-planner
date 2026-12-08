@@ -1,0 +1,15 @@
+<resources>
+    <string name="cockpit_climate">Klimaat</string>
+    <string name="cockpit_planning">Planning</string>
+    <string name="cockpit_insight">Inzicht</string>
+    <string name="cockpit_more">Meer</string>
+    <string name="cockpit_weekly">Wekelijks</string>
+    <string name="cockpit_planning_options">Planningsopties</string>
+    <string name="cockpit_add_slot">Tijdvak toevoegen</string>
+    <string name="cockpit_support">Ondersteuning en updates</string>
+    <string name="cockpit_manual">Handmatig</string>
+    <string name="cockpit_once">Eenmalig</string>
+    <string name="cockpit_slots_full">2/2 tijdvakken ingesteld</string>
+    <string name="cockpit_preferences">Voorkeuren</string>
+    <string name="cockpit_connection">Koppeling en app</string>
+</resources>

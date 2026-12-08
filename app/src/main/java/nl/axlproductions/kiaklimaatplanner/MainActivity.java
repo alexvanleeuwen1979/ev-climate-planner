@@ -51,12 +51,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 
 public final class MainActivity extends Activity {
-    private static final int INK = 0xfff2fbfc;
-    private static final int MUTED = 0xffc9dee2;
-    private static final int ACCENT = 0xffc4edf8;
-    private static final int ICE = 0xff50d4eb;
-    private static final int CORAL = 0xffff665d;
-    private static final int OBSIDIAN = 0xff050505;
+    private static final int INK = 0xfff4f5f2;
+    private static final int MUTED = 0xffb7bbb7;
+    private static final int ACCENT = 0xffd5fa38;
+    private static final int ICE = 0xffd5fa38;
+    private static final int CORAL = 0xffed3948;
+    private static final int OBSIDIAN = 0xff101315;
     private final String[] DAYS = {
         t(R.string.monday), t(R.string.tuesday), t(R.string.wednesday), t(R.string.thursday), t(R.string.friday), t(R.string.saturday), t(R.string.sunday)
     };
@@ -70,9 +70,19 @@ public final class MainActivity extends Activity {
     private final LinearLayout[] dayPanes = new LinearLayout[7];
     private boolean updatingWeek;
     private SharedPreferences prefs;
-    private final LinearLayout[] sections = new LinearLayout[3];
-    private final Button[] tabs = new Button[3];
+    private final LinearLayout[] sections = new LinearLayout[4];
+    private final Button[] tabs = new Button[4];
     private FrameLayout root;
+    private CockpitGauge gauge;
+    private LinearLayout extensionRow;
+    private Button modeManual, modeOnce, modeWeek;
+    private TextView screenTitle, screenDate, gaugeHint, gaugeCount;
+    private final Button[] daySelectors = new Button[7];
+    private final Button[] addSlotButtons = new Button[7];
+    private final View[][] slotRows = new View[7][2];
+    private int selectedDay = LocalDate.now().getDayOfWeek().getValue() - 1;
+    private int navInset;
+    private LinearLayout navigation;
     private boolean reopeningFromBackground;
     private ScrollView scroll;
     private ListView historyScroll;
@@ -139,9 +149,13 @@ public final class MainActivity extends Activity {
         scroll.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 var bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom + dp(74));
+                navInset = bars.bottom;
+                if (navigation != null) navigation.setPadding(dp(8), dp(6), dp(8), bars.bottom + dp(4));
             } else {
-                view.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
+                view.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom() + dp(74));
+                navInset = insets.getSystemWindowInsetBottom();
+                if (navigation != null) navigation.setPadding(dp(8), dp(6), dp(8), navInset + dp(4));
             }
             return insets;
         });
@@ -159,10 +173,16 @@ public final class MainActivity extends Activity {
         });
         root = withBackdrop(swipe);
         setContentView(root);
-        TextView title = text(getString(R.string.app_name), 32, INK, true);
-        title.setPadding(0, 0, 0, dp(4));
-        if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
-        page.addView(title);
+        var titleRow = new LinearLayout(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        screenTitle = text("Climate Planner", 24, INK, true);
+        screenTitle.setPadding(0, 0, 0, dp(8));
+        if (Build.VERSION.SDK_INT >= 28) screenTitle.setAccessibilityHeading(true);
+        titleRow.addView(screenTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        screenDate = text(format(System.currentTimeMillis(), "EEE d MMM") + "\n" + format(System.currentTimeMillis(), "HH:mm"), 12, MUTED, false);
+        screenDate.setGravity(Gravity.END);
+        titleRow.addView(screenDate, -2, -2);
+        page.addView(titleRow);
         addNavigation(page);
         for (int index = 0; index < sections.length; index++) {
             sections[index] = column();
@@ -203,7 +223,7 @@ public final class MainActivity extends Activity {
             }
             prefs.edit().putBoolean("requireBiometric", checked).apply();
         });
-        var reports = card(sections[2], t(R.string.overview_and_diagnosis));
+        var reports = card(sections[3], t(R.string.overview_and_diagnosis));
         addButton(reports, t(R.string.open_monthly_overview), false, this::showMonth);
         addButton(reports, t(R.string.export_private_log), false, this::choosePrivateLog);
         addButton(reports, t(R.string.support_diagnostic), false, () -> new AlertDialog.Builder(this)
@@ -223,7 +243,7 @@ public final class MainActivity extends Activity {
             .setTitle(t(R.string.status_details_title)).setMessage(StatusDetails.freshness(this))
             .setNeutralButton(t(R.string.status_details_refresh), (dialog, which) -> requestBattery(true))
             .setPositiveButton(t(R.string.close), null).show());
-        var energyLog = card(sections[2], t(R.string.climate_consumption));
+        var energyLog = card(sections[3], t(R.string.climate_consumption));
         addButton(energyLog, t(R.string.charts_and_overview), false, this::showEnergyReport);
         addButton(energyLog, t(R.string.open_consumption_log), false, this::showEnergyLog);
         var autoBattery = heatingChoice(energyLog, t(R.string.update_battery_every_hour), BatterySampling.enabled(this));
@@ -235,7 +255,11 @@ public final class MainActivity extends Activity {
         addButton(backup, t(R.string.export_schedule), false, () -> openBackup(true));
         addButton(backup, t(R.string.reset_planning), false, () -> openBackup(false));
 
-        LinearLayout planning = card(sections[1], t(R.string.weekly_schedule));
+        LinearLayout planning = card(sections[1], null);
+        var weekLabel = text(format(LocalDate.now().with(java.time.DayOfWeek.MONDAY).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "d MMM")
+            + " – " + format(LocalDate.now().with(java.time.DayOfWeek.SUNDAY).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "d MMM"), 14, MUTED, false);
+        planning.addView(weekLabel);
+        addDaySelector(planning);
         enabled = new Switch(this);
         enabled.setText(t(R.string.weekly_schedule_enabled));
         enabled.setPadding(dp(10), 0, dp(10), 0);
@@ -249,28 +273,33 @@ public final class MainActivity extends Activity {
             Planner.schedule(this);
             refresh();
         });
-        pauseButton = addButton(planning, t(R.string.pause_weekly_planning), false, this::pausePlanning);
-        addButton(planning, t(R.string.next_seven_days), false, this::showAgenda);
-        addButton(planning, t(R.string.skip_next_departure), false, () -> {
+        for (int day = 0; day < DAYS.length; day++) addDay(planning, day);
+        var planningOptions = disclosure(planning, t(R.string.cockpit_planning_options));
+        pauseButton = addButton(planningOptions, t(R.string.pause_weekly_planning), false, this::pausePlanning);
+        addButton(planningOptions, t(R.string.next_seven_days), false, this::showAgenda);
+        addButton(planningOptions, t(R.string.skip_next_departure), false, () -> {
             var upcoming = Planner.next(this);
             if (Planner.upcomingWeekly(prefs, upcoming, System.currentTimeMillis())) applyWeeklyChange(upcoming, 0);
             else nextStartOptions();
         });
-        addButton(planning, t(R.string.check_next_start), false, this::showPreflight);
-        var learned = heatingChoice(planning, t(R.string.readiness_latency_setting), prefs.getBoolean("learnStartLatency", true));
+        addButton(planningOptions, t(R.string.check_next_start), false, this::showPreflight);
+        var learned = heatingChoice(planningOptions, t(R.string.readiness_latency_setting), prefs.getBoolean("learnStartLatency", true));
         learned.setOnCheckedChangeListener((view, checked) -> {
             prefs.edit().putBoolean("learnStartLatency", checked).apply(); Planner.schedule(this);
         });
-        addButton(planning, t(R.string.readiness_title), false, () -> new AlertDialog.Builder(this)
+        addButton(planningOptions, t(R.string.readiness_title), false, () -> new AlertDialog.Builder(this)
             .setTitle(t(R.string.readiness_title))
             .setMessage(DepartureReadiness.summary(this) + "\n\n" + DepartureReadiness.latencySummary(this))
             .setPositiveButton(t(R.string.close), null).show());
-        for (int day = 0; day < DAYS.length; day++) addDay(planning, day);
 
         LinearLayout notifications = card(sections[2], t(R.string.notifications));
         buildSettings(card(sections[2], "Kia Connect"), notifications);
+        var languagePanel=(View) language.getParent(); sections[2].removeView(languagePanel); sections[2].addView(languagePanel);
+        var support=card(sections[2],t(R.string.cockpit_support));
+        addButton(support,t(R.string.support_updates),false,() -> SupportTools.checkForUpdates(this));
+        addButton(support,t(R.string.overview_and_diagnosis)+"  ›",false,() -> showSection(3));
 
-        LinearLayout log = card(sections[0], t(R.string.recent_notifications));
+        LinearLayout log = card(sections[3], t(R.string.recent_notifications));
         historyScroll = new ListView(this);
         historyAdapter = new HistoryAdapter();
         historyScroll.setAdapter(historyAdapter);
@@ -287,7 +316,7 @@ public final class MainActivity extends Activity {
             shownHistory = null;
             refreshHistory();
         });
-        historyScroll.setDivider(new ColorDrawable(0x5482afc5));
+        historyScroll.setDivider(new ColorDrawable(0xff3d4340));
         historyScroll.setDividerHeight(dp(1));
         historyScroll.setSelector(new ColorDrawable(0x00000000));
         historyScroll.setScrollbarFadingEnabled(false);
@@ -298,8 +327,8 @@ public final class MainActivity extends Activity {
             }
             return false;
         });
-        log.addView(historyScroll, -1, dp(112));
-        page.getViewTreeObserver().addOnGlobalLayoutListener(() -> fitHistory(page, log));
+        log.addView(historyScroll, -1, dp(320));
+
 
         refreshWindows();
         showSection(state == null ? 0 : state.getInt("section", 0));
@@ -325,130 +354,94 @@ public final class MainActivity extends Activity {
     }
 
     private void buildDashboard(LinearLayout page) {
-        LinearLayout dashboard = card(page, null, true);
-        dashboard.setPadding(dp(16), dp(17), dp(16), dp(16));
-        overall = text("", 32, INK, true);
+        var modes = new LinearLayout(this);
+        modes.setGravity(Gravity.CENTER_VERTICAL);
+        modes.setBackground(glassSurface(false, 16));
+        modes.setPadding(dp(3), dp(3), dp(3), dp(3));
+        page.addView(modes, -1, -2);
+        modeManual = addButton(modes, t(R.string.cockpit_manual), true, this::manual);
+        modeOnce = addButton(modes, t(R.string.cockpit_once), false, this::planOnce);
+        modeWeek = addButton(modes, t(R.string.cockpit_weekly), false, () -> showSection(1));
+        for (int i = 0; i < modes.getChildCount(); i++) {
+            var button = (Button) modes.getChildAt(i); button.setTextSize(12); button.setMinWidth(0); button.setMinimumWidth(0);
+            button.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1));
+        }
+        var dashboard = column(); page.addView(dashboard, -1, -2);
+        gauge = new CockpitGauge(this);
+        dashboard.addView(gauge, new LinearLayout.LayoutParams(-1, -2));
+        var center = column(); center.setGravity(Gravity.CENTER);
+        int gaugeWidth = Math.min(getResources().getConfiguration().screenWidthDp - 32, 500);
+        gauge.addView(center, new FrameLayout.LayoutParams(dp(gaugeWidth * 0.69f), -2, Gravity.CENTER));
+        overall = text("", 18, INK, true); overall.setGravity(Gravity.CENTER);
         if (Build.VERSION.SDK_INT >= 28) overall.setAccessibilityHeading(true);
-        decorate(overall, R.drawable.ic_ui_snow, ICE, 28);
-        dashboard.addView(overall);
-        statusDetail = text("", 14, MUTED, false);
-        dashboard.addView(statusDetail);
+        decorate(overall, R.drawable.ic_ui_snow, ICE, 23); center.addView(overall, -1, -2);
+        statusDetail = text("", 11, MUTED, false); statusDetail.setGravity(Gravity.CENTER); center.addView(statusDetail);
+        clocks = column(); clocks.setGravity(Gravity.CENTER); center.addView(clocks, -1, -2);
+        windowMetric = column(); windowMetric.setGravity(Gravity.CENTER); clocks.addView(windowMetric, -1, -2);
+        windowClock = clockReadout(53); windowClock.setGravity(Gravity.CENTER);
+        windowLabel = text("", 12, MUTED, false); windowLabel.setGravity(Gravity.CENTER);
+        windowMetric.addView(windowClock, -1, -2); windowMetric.addView(windowLabel, -1, -2);
+        clockDivider = new View(this); clockDivider.setBackgroundColor(0xff454c46);
+        var line = new LinearLayout.LayoutParams(dp(140), dp(1)); line.topMargin=dp(8); line.bottomMargin=dp(6);
+        clocks.addView(clockDivider, line);
+        cycleMetric=column(); cycleMetric.setGravity(Gravity.CENTER); clocks.addView(cycleMetric,-1,-2);
+        cycleLabel=text(t(R.string.cycle_remaining),12,MUTED,false); cycleLabel.setGravity(Gravity.CENTER);
+        cycleClock=clockReadout(27); cycleClock.setTextColor(ACCENT); cycleClock.setGravity(Gravity.CENTER);
+        cycleMetric.addView(cycleLabel); cycleMetric.addView(cycleClock);
+        gaugeCount=text("",10,MUTED,false); gaugeCount.setGravity(Gravity.CENTER); center.addView(gaugeCount,-1,-2);
+        gaugeHint=text("",35,INK,true); gaugeHint.setGravity(Gravity.CENTER); center.addView(gaugeHint,-1,-2);
 
-        var temperatures = new LinearLayout(this);
-        if (stackControls()) temperatures.setOrientation(LinearLayout.VERTICAL);
-        var temperatureSize = new LinearLayout.LayoutParams(-1, -2);
-        temperatureSize.topMargin = dp(8);
-        temperatureSize.bottomMargin = dp(4);
-        dashboard.addView(temperatures, temperatureSize);
-        outsideTemperature = text("", 14, ACCENT, false);
-        targetTemperature = text("", 14, ACCENT, false);
-        addMetric(temperatures, 1).addView(outsideTemperature);
-        addMetric(temperatures, 1).addView(targetTemperature);
-
-        clocks = new LinearLayout(this);
-        if (stackControls()) clocks.setOrientation(LinearLayout.VERTICAL);
-        clocks.setGravity(Gravity.CENTER_VERTICAL);
-        windowMetric = addMetric(clocks, 3);
-        clockDivider = new View(this);
-        clockDivider.setBackgroundColor(0x7f87bcce);
-        clocks.addView(clockDivider, dp(1), dp(66));
-        cycleMetric = addMetric(clocks, 2);
-        windowClock = clockReadout(55);
-        cycleClock = clockReadout(38);
-        windowLabel = text("", 15, MUTED, false);
-        cycleLabel = text(t(R.string.cycle_remaining), 15, MUTED, false);
-        windowMetric.addView(windowClock);
-        windowMetric.addView(windowLabel);
-        cycleMetric.addView(cycleClock);
-        cycleMetric.addView(cycleLabel);
-        var clockSize = new LinearLayout.LayoutParams(-1, -2);
-        clockSize.topMargin = dp(24);
-        clocks.setBaselineAligned(false);
-        dashboard.addView(clocks, clockSize);
-
-        timeline = new ClimateTimeline(this);
-        var timelineSize = new LinearLayout.LayoutParams(-1, dp(52));
-        timelineSize.topMargin = dp(23);
-        timelineSize.bottomMargin = dp(16);
-        dashboard.addView(timeline, timelineSize);
-        liveStep = text("", 14, MUTED, false);
-        dashboard.addView(liveStep);
-        cooldown = text("", 13, MUTED, false);
-        dashboard.addView(cooldown);
-
-        LinearLayout actions = new LinearLayout(this);
-        if (stackControls()) actions.setOrientation(LinearLayout.VERTICAL);
-        manualButton = addButton(dashboard, t(R.string.start_manually), true, this::manual);
-        dashboard.addView(actions, -1, -2);
-        stopButton = addButton(actions, t(R.string.stop), true, () -> {
-            authenticate(t(R.string.stop_climate), () -> {
-                if (Planner.cancelRunning(this)) KiaStartService.enqueueStop(this);
-                refresh();
-            });
-        });
-        styleButton(stopButton, CORAL, 15);
-        decorate(stopButton, R.drawable.ic_ui_stop, 0xff181012, 25);
-        onceButton = addButton(actions, t(R.string.plan_once), false, this::planOnce);
-        decorate(onceButton, R.drawable.ic_ui_calendar, INK, 20);
-        stopButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        stopButton.setTextSize(18);
-        stopButton.setMinHeight(dp(64));
-        onceButton.setMinHeight(dp(64));
-        onceButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        onceButton.setTextSize(16);
-        arrangeActions(actions);
-        extendAction = addButton(dashboard, t(R.string.extend_by_15_minutes), false, () -> authenticate(t(R.string.extend_period), () -> {
-            if (!Planner.extend(this)) Toast.makeText(this, t(R.string.this_time_period_is_no_longer), Toast.LENGTH_SHORT).show();
-            refresh();
+        timeline=new ClimateTimeline(this); dashboard.addView(timeline,-1,dp(45));
+        var measurements = new LinearLayout(this); measurements.setGravity(Gravity.CENTER_VERTICAL);
+        var measureSize = new LinearLayout.LayoutParams(-1,-2); measureSize.topMargin=dp(7); measureSize.bottomMargin=dp(7);
+        dashboard.addView(measurements,measureSize);
+        var outdoor = addMetric(measurements,1); outsideTemperature=text("",12,INK,false); outdoor.addView(outsideTemperature);
+        var target = addMetric(measurements,1); targetTemperature=text("",13,INK,false); target.addView(targetTemperature);
+        var energy=addMetric(measurements,1); batteryTile=energy;
+        energy.setFocusable(true); energy.setOnClickListener(v -> requestBattery(true));
+        battery=clockReadout(23); decorate(battery,R.drawable.ic_ui_battery,ACCENT,20); energy.addView(battery);
+        batteryMeasured=text("",10,MUTED,false); energy.addView(batteryMeasured);
+        divider(dashboard);
+        manualButton=addButton(dashboard,t(R.string.start_manually),true,this::manual);
+        var actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); dashboard.addView(actions,-1,-2);
+        stopButton=addButton(actions,t(R.string.stop),true,() -> authenticate(t(R.string.stop_climate),() -> {
+            if(Planner.cancelRunning(this)) KiaStartService.enqueueStop(this); refresh();
         }));
-        repeatAction = addButton(dashboard, t(R.string.repeat_previous_start), false, () -> manual(true, false));
+        styleButton(stopButton,CORAL,12); decorate(stopButton,R.drawable.ic_ui_stop,INK,22);
+        stopButton.setTextSize(17); stopButton.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        stopButton.setLayoutParams(new LinearLayout.LayoutParams(0,dp(56),1.25f));
+        extensionRow=new LinearLayout(this); extensionRow.setGravity(Gravity.CENTER_VERTICAL);
+        actions.addView(extensionRow,new LinearLayout.LayoutParams(0,-2,2));
+        for(int minutes : new int[]{15,30,45}) {
+            var extend=addButton(extensionRow,"+"+minutes,false,() -> authenticate(t(R.string.extend_period),() -> {
+                if(!Planner.extend(this,minutes)) Toast.makeText(this,t(R.string.this_time_period_is_no_longer),Toast.LENGTH_SHORT).show();
+                refresh();
+            }));
+            extend.setMinWidth(0);extend.setMinimumWidth(0);extend.setTextSize(15);
+            extend.setContentDescription(t(R.string.extend_period)+" "+minutes+" min");
+            var size=new LinearLayout.LayoutParams(0,dp(52),1);size.setMarginStart(dp(4));extend.setLayoutParams(size);
+            if(minutes==15) extendAction=extend;
+        }
+        onceButton=addButton(dashboard,t(R.string.plan_once),false,this::planOnce);
+        decorate(onceButton,R.drawable.ic_ui_calendar,INK,20);
+        repeatAction=addButton(dashboard,t(R.string.repeat_previous_start),false,() -> manual(true,false));
+        liveStep=text("",12,MUTED,false); dashboard.addView(liveStep);
+        cooldown=text("",12,MUTED,false);dashboard.addView(cooldown);
 
-        LinearLayout summary = new LinearLayout(this);
-        if (stackControls()) summary.setOrientation(LinearLayout.VERTICAL);
-        page.addView(summary, -1, -2);
-        LinearLayout energy = card(addMetric(summary, 1), null);
-        batteryTile = energy;
-        energy.setOnClickListener(view -> requestBattery(true));
-        energy.setForeground(new RippleDrawable(ColorStateList.valueOf(0x35c4edf8), null, glassSurface(false, 18)));
-        energy.setFocusable(true);
-        LinearLayout batteryDetails = summaryTile(energy, t(R.string.traction_battery), R.drawable.ic_ui_battery, ICE);
-        battery = clockReadout(33);
-        batteryDetails.addView(battery);
-        batteryMeasured = text("", 13, MUTED, false);
-        batteryDetails.addView(batteryMeasured);
-        LinearLayout next = card(addMetric(summary, 1), null);
-        LinearLayout nextDetails = summaryTile(next, t(R.string.next_start), R.drawable.ic_ui_calendar, ACCENT);
-        nextView = clockReadout(33);
-        nextDetails.addView(nextView);
-        nextDay = text("", 13, MUTED, false);
-        nextDetails.addView(nextDay);
-        nextPreviewCard = card(page, null);
-        var previewRow = new LinearLayout(this);
-        previewRow.setGravity(Gravity.CENTER_VERTICAL);
-        boolean stacked = stackControls();
-        previewRow.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        nextPreviewCard.addView(previewRow, -1, -2);
-        nextPreview = text("", 14, MUTED, false);
-        previewRow.addView(nextPreview, stacked ? new LinearLayout.LayoutParams(-1, -2)
-            : new LinearLayout.LayoutParams(0, -2, 1));
-        changeNext = addButton(previewRow, t(R.string.change), false, this::nextStartOptions);
-        changeNext.setContentDescription(t(R.string.change_next_start));
-        changeNext.setMinHeight(dp(48));
-        if (!stacked) {
-            var actionSize = new LinearLayout.LayoutParams(-2, -2);
-            actionSize.setMarginStart(dp(10));
-            changeNext.setLayoutParams(actionSize);
-        }
-        preflightAction = addButton(nextPreviewCard, t(R.string.check_next_start), false, this::showPreflight);
-        undoBar = card(page, null);
-        adjustmentMessage = text("", 14, INK, true);
+        var nextRow=editorRow(page); nextRow.setPadding(0,dp(10),0,dp(4));
+        var nextDetails=addMetric(nextRow,1); nextView=clockReadout(22);nextDetails.addView(nextView);
+        nextDay=text("",12,MUTED,false);nextDetails.addView(nextDay);
+        var insights=addButton(nextRow,t(R.string.recent_notifications)+"  ›",false,() -> showSection(3));
+        insights.setTextSize(12); insights.setLayoutParams(new LinearLayout.LayoutParams(0,dp(48),1.4f));
+        nextPreviewCard=card(page,null);
+        var previewRow=editorRow(nextPreviewCard); nextPreview=text("",12,MUTED,false);
+        previewRow.addView(nextPreview,new LinearLayout.LayoutParams(0,-2,1));
+        changeNext=addButton(previewRow,t(R.string.change),false,this::nextStartOptions);
+        changeNext.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
+        preflightAction=addButton(nextPreviewCard,t(R.string.check_next_start),false,this::showPreflight);
+        undoBar=card(page,null);adjustmentMessage=text("",14,INK,true);
         adjustmentMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        undoBar.addView(adjustmentMessage);
-        addButton(undoBar, t(R.string.undo), false, this::undoWeeklyChange);
-        if (!stackControls()) {
-            energy.setMinimumHeight(dp(101));
-            next.setMinimumHeight(dp(101));
-        }
+        undoBar.addView(adjustmentMessage);addButton(undoBar,t(R.string.undo),false,this::undoWeeklyChange);
     }
 
     private LinearLayout summaryTile(LinearLayout card, String label, int resource, int tint) {
@@ -493,38 +486,45 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void addNavigation(LinearLayout page) {
-        LinearLayout bar = new LinearLayout(this);
-        boolean stack = getResources().getConfiguration().fontScale >= 1.5f;
-        if (stack) bar.setOrientation(LinearLayout.VERTICAL);
-        page.addView(bar);
-        String[] labels = {"Dashboard", t(R.string.weekly_schedule), t(R.string.settings)};
-        for (int index = 0; index < labels.length; index++) {
-            int target = index;
+    private void addNavigation(LinearLayout ignored) {
+        navigation = new LinearLayout(this);
+        navigation.setGravity(Gravity.CENTER);
+        navigation.setPadding(dp(8), dp(6), dp(8), navInset + dp(4));
+        navigation.setBackgroundColor(0xff141719);
+        int[] targets = {0, 1, 3, 2};
+        int[] icons = {R.drawable.ic_ui_car, R.drawable.ic_ui_calendar, R.drawable.ic_ui_insights, R.drawable.ic_ui_list};
+        String[] labels = {t(R.string.cockpit_climate), t(R.string.cockpit_planning), t(R.string.cockpit_insight), t(R.string.cockpit_more)};
+        for (int index = 0; index < targets.length; index++) {
+            int target = targets[index];
             Button tab = new Button(this);
-            tab.setText(labels[index]);
-            tab.setAllCaps(false);
-            tab.setTextSize(15);
-            tab.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-            tab.setMinWidth(0);
+            tab.setText(labels[index]); tab.setAllCaps(false); tab.setTextSize(12);
+            tab.setMinWidth(0); tab.setMinimumWidth(0); tab.setMinHeight(dp(58));
+            tab.setPadding(dp(2), dp(4), dp(2), dp(3));
+            tab.setGravity(Gravity.CENTER);
+            var icon = getDrawable(icons[index]).mutate(); icon.setTint(INK); icon.setBounds(0,0,dp(22),dp(22));
+            tab.setCompoundDrawables(null, icon, null, null);
+            tab.setCompoundDrawablePadding(dp(5));
             tab.setOnClickListener(view -> showSection(target));
-            tab.setMinHeight(dp(48));
-            var size = stack ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1);
-            if (!stack && index > 0) size.setMarginStart(dp(4));
-            bar.addView(tab, size);
-            tabs[index] = tab;
+            navigation.addView(tab, new LinearLayout.LayoutParams(0, -2, 1));
+            tabs[target] = tab;
         }
+        root.addView(navigation, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
     }
 
     private void showSection(int selected) {
-        section = selected;
+        section = Math.max(0, Math.min(3, selected));
+        String[] headings = {"Climate Planner", t(R.string.weekly_schedule), t(R.string.settings), t(R.string.cockpit_insight)};
+        screenTitle.setText(headings[section]);
+        screenDate.setVisibility(section == 0 ? View.VISIBLE : View.GONE);
         for (int index = 0; index < sections.length; index++) {
-            boolean active = index == selected;
+            boolean active = index == section;
             sections[index].setVisibility(active ? View.VISIBLE : View.GONE);
             tabs[index].setSelected(active);
-            styleButton(tabs[index], active, 4);
+            tabs[index].setTextColor(active ? ACCENT : INK);
+            tabs[index].setBackground(new RippleDrawable(ColorStateList.valueOf(0x33d5fa38), new ColorDrawable(0x00101315), null));
+            for (var icon : tabs[index].getCompoundDrawables()) if (icon != null) icon.setTint(active ? ACCENT : INK);
         }
-        swipe.setEnabled(selected == 0);
+        swipe.setEnabled(section == 0);
         scroll.scrollTo(0, 0);
     }
 
@@ -593,6 +593,33 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
 
+    private void addDaySelector(LinearLayout parent) {
+        var row = new LinearLayout(this);
+        var size = new LinearLayout.LayoutParams(-1, -2); size.topMargin=dp(12);size.bottomMargin=dp(12);parent.addView(row,size);
+        var monday=LocalDate.now().with(java.time.DayOfWeek.MONDAY);
+        for(int day=0;day<7;day++) {
+            int selected=day;
+            var date=monday.plusDays(day);
+            var button=addButton(row,date.format(DateTimeFormatter.ofPattern("EE",AppLanguage.locale()))+"\n"+date.getDayOfMonth(),false,() -> {
+                selectedDay=selected;refreshWindows();
+            });
+            button.setMinWidth(0);button.setMinimumWidth(0);button.setTextSize(12);button.setPadding(0,0,0,0);
+            button.setContentDescription(date.format(DateTimeFormatter.ofPattern("EEEE d MMMM",AppLanguage.locale())));
+            var item=new LinearLayout.LayoutParams(0,dp(66),1);if(day>0)item.setMarginStart(dp(3));button.setLayoutParams(item);
+            daySelectors[day]=button;
+        }
+    }
+
+    private void deleteWindow(int day,int index) {
+        new AlertDialog.Builder(this).setTitle(t(R.string.delete_time_slot))
+            .setMessage(DAYS[day]+" · "+clock(readSlot(day,index).start()))
+            .setNegativeButton(t(R.string.cancel),null)
+            .setPositiveButton(t(R.string.clear),(dialog,which) -> {
+                if(saveWindow(day,index,new SlotPlan(index==0 ? 17*60+30 : 19*60,0,false,Planner.DEFAULT_HEAT)))
+                    Toast.makeText(this,t(R.string.time_slot_deleted),Toast.LENGTH_SHORT).show();
+            }).show();
+    }
+
     private void addDay(LinearLayout parent, int day) {
         LinearLayout card = card(parent, null);
         dayCards[day] = card;
@@ -600,15 +627,15 @@ public final class MainActivity extends Activity {
         ((LinearLayout.LayoutParams) card.getLayoutParams()).topMargin = dp(7);
         LinearLayout pane = column();
         dayPanes[day] = pane;
-        boolean today = day == LocalDate.now().getDayOfWeek().getValue() - 1;
-        pane.setVisibility(today ? View.VISIBLE : View.GONE);
+        pane.setVisibility(View.VISIBLE);
+        card.setVisibility(day == selectedDay ? View.VISIBLE : View.GONE);
 
         LinearLayout heading = editorRow(card);
         Button header = editorButton(heading, "", () -> {
-            pane.setVisibility(pane.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            selectedDay = day;
             refreshWindows();
         });
-        header.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33c4edf8), null, null));
+        header.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33d5fa38), null, null));
         header.setPadding(dp(4), 0, dp(4), 0);
         header.setTextSize(17);
         dayHeaders[day] = header;
@@ -616,7 +643,8 @@ public final class MainActivity extends Activity {
         var chevron = text("", 20, ACCENT, true);
         chevron.setGravity(Gravity.CENTER);
         chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        heading.addView(chevron, dp(24), -2);
+        heading.addView(chevron, dp(1), dp(1));
+        chevron.setVisibility(View.GONE);
         dayChevrons[day] = chevron;
         daySwitches[day].setOnCheckedChangeListener((view, checked) -> {
             if (updatingWeek) return;
@@ -629,8 +657,14 @@ public final class MainActivity extends Activity {
         for (int index = 0; index < 2; index++) {
             int slot = index;
             LinearLayout row = editorRow(pane);
+            slotRows[day][slot] = row;
+            row.setPadding(0,dp(7),0,dp(7));
             windowButtons[day][slot] = editorButton(row, "",
                 () -> editWindow(day, slot, readSlot(day, slot).enabled()));
+            windowButtons[day][slot].setTextSize(14);
+            windowButtons[day][slot].setMinHeight(dp(72));
+            windowButtons[day][slot].setPadding(dp(9),dp(8),dp(9),dp(8));
+            windowButtons[day][slot].setBackground(new RippleDrawable(ColorStateList.valueOf(0x22d5fa38), null, null));
             windowSwitches[day][slot] = editorSwitch(row, DAYS[day] + t(R.string.period) + (slot + 1) + t(R.string.active));
             windowSwitches[day][slot].setOnCheckedChangeListener((view, checked) -> {
                 if (updatingWeek) return;
@@ -643,8 +677,23 @@ public final class MainActivity extends Activity {
                 saveWindow(day, slot, new SlotPlan(current.start(), current.duration(), checked, current.heating(),
                     current.ready(), current.profile(), current.homeOnly()));
             });
+            var delete=new Button(this);delete.setText("");delete.setMinWidth(0);delete.setMinimumWidth(0);
+            delete.setContentDescription(t(R.string.delete_time_slot)+" "+(slot+1));
+            var trash=getDrawable(R.drawable.ic_ui_delete).mutate();trash.setTint(INK);trash.setBounds(0,0,dp(21),dp(21));
+            delete.setCompoundDrawables(null,trash,null,null);delete.setPadding(0,dp(12),0,0);
+            delete.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33d5fa38),null,null));
+            delete.setOnClickListener(v -> deleteWindow(day,slot));row.addView(delete,dp(48),dp(48));
+            divider(pane);
         }
-        decorate(addButton(pane, t(R.string.copy_day), false, () -> copyDay(day)), R.drawable.ic_ui_copy, INK, 18);
+        addSlotButtons[day]=addButton(pane,"+  "+t(R.string.cockpit_add_slot),false,() -> {
+            int slot=readSlot(day,0).duration()==0 ? 0 : 1;editWindow(day,slot,true);
+        });
+        addSlotButtons[day].setTextColor(ACCENT);
+        divider(pane);
+        var copy = addButton(pane, t(R.string.copy_day)+"  ›", false, () -> copyDay(day));
+        copy.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22d5fa38),null,null));
+        copy.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        decorate(copy, R.drawable.ic_ui_copy, INK, 18);
     }
 
     private LinearLayout editorRow(LinearLayout parent) {
@@ -680,10 +729,16 @@ public final class MainActivity extends Activity {
         try {
             for (int day = 0; day < DAYS.length; day++) {
                 boolean active = Planner.dayEnabled(prefs, day);
+                dayCards[day].setVisibility(day==selectedDay ? View.VISIBLE : View.GONE);
+                if(daySelectors[day]!=null) {styleButton(daySelectors[day],day==selectedDay,0); daySelectors[day].setSelected(day==selectedDay);}
+                boolean hasEmptySlot = readSlot(day,0).duration()==0 || readSlot(day,1).duration()==0;
+                addSlotButtons[day].setEnabled(hasEmptySlot);
+                addSlotButtons[day].setText(hasEmptySlot ? "+  " + t(R.string.cockpit_add_slot) : t(R.string.cockpit_slots_full));
                 daySwitches[day].setChecked(active);
                 var times = new ArrayList<String>();
                 for (int index = 0; index < 2; index++) {
                     SlotPlan slot = readSlot(day, index);
+                    slotRows[day][index].setVisibility(slot.duration()==0 ? View.GONE : View.VISIBLE);
                     if (slot.enabled() && slot.duration() > 0) {
                         times.add((slot.ready() ? t(R.string.ready_by) : "") + clock(slot.start()));
                     }
@@ -691,8 +746,8 @@ public final class MainActivity extends Activity {
                     String range = slot.duration() == 0 ? t(R.string.not_set)
                         : slot.ready() ? t(R.string.ready_by) + clock(slot.start())
                         : clock(slot.start()) + " – " + endTime(slot.start(), slot.duration());
-                    String heat = slot.profile() >= 0 ? " · " + ClimateProfiles.get(prefs, slot.profile()).name()
-                        : slot.heating() == Planner.DEFAULT_HEAT ? "" : t(R.string.own_heating);
+                    String heat = "\n" + (slot.profile() >= 0 ? ClimateProfiles.get(prefs, slot.profile()).name()
+                        : slot.heating() == Planner.DEFAULT_HEAT ? generalProfileName() : t(R.string.own_heating));
                     if (slot.homeOnly()) heat += t(R.string.home_alone);
                     Button button = windowButtons[day][index];
                     set(button, (slot.duration() == 0 ? t(R.string.time_slot) + (index + 1) + t(R.string.add) : range) + heat);
@@ -707,7 +762,7 @@ public final class MainActivity extends Activity {
                     : String.join(" · ", times);
                 String dayTitle = DAYS[day];
                 set(dayChevrons[day], expanded ? "⌃" : "⌄");
-                dayCards[day].setBackground(glassSurface(expanded, 15));
+                dayCards[day].setBackgroundColor(0x00000000);
                 dayHeaders[day].setCompoundDrawablesRelativeWithIntrinsicBounds(
                     expanded && active ? slotAccent : null, null, null, null);
                 dayHeaders[day].setCompoundDrawablePadding(dp(6));
@@ -1335,7 +1390,7 @@ public final class MainActivity extends Activity {
         LinearLayout control = editorRow(panel);
         control.setPadding(dp(10), 0, dp(10), 0);
         control.setMinimumHeight(dp(48));
-        control.setBackground(new RippleDrawable(ColorStateList.valueOf(0x2fc4edf8), glassSurface(false, 12), null));
+        control.setBackground(new RippleDrawable(ColorStateList.valueOf(0x2fd5fa38), glassSurface(false, 12), null));
         control.setFocusable(true);
         androidx.core.view.ViewCompat.setAccessibilityDelegate(control, new androidx.core.view.AccessibilityDelegateCompat() {
             @Override public void onInitializeAccessibilityNodeInfo(View view,
@@ -1398,7 +1453,7 @@ public final class MainActivity extends Activity {
 
     private void divider(LinearLayout panel) {
         View line = new View(this);
-        line.setBackgroundColor(0x5482afc5);
+        line.setBackgroundColor(0xff3d4340);
         panel.addView(line, -1, dp(1));
     }
 
@@ -1913,7 +1968,7 @@ public final class MainActivity extends Activity {
         if (rows.isEmpty()) rows.add(t(R.string.your_first_confirmed_climate_cycle_appears));
         var list = new ListView(this);
         list.addHeaderView(header, null, false);
-        list.setDivider(new ColorDrawable(0x5482afc5));
+        list.setDivider(new ColorDrawable(0xff3d4340));
         list.setDividerHeight(dp(1));
         list.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_list_item_1, rows));
         var dialog = new AlertDialog.Builder(this).setTitle(t(R.string.consumption_log)).setView(list)
@@ -2481,6 +2536,7 @@ public final class MainActivity extends Activity {
     }
 
     private void refresh() {
+        if (screenDate != null) set(screenDate, format(System.currentTimeMillis(), "EEE d MMM") + "\n" + format(System.currentTimeMillis(), "HH:mm"));
         boolean linked = KiaCloud.linked(this);
         boolean needsLink = KiaCloud.needsLink(this);
         boolean alarms = Planner.hasAlarmAccess(this);
@@ -2491,6 +2547,9 @@ public final class MainActivity extends Activity {
         boolean combined = Planner.isCombined(prefs, now);
         boolean onceActive = Planner.onceActive(prefs, now);
         long onceStart = prefs.getLong("onceStart", 0);
+        styleMode(modeOnce,onceActive);
+        styleMode(modeWeek,!manual && !onceActive && end>now);
+        styleMode(modeManual,manual || (!onceActive && end<=now));
         boolean manualStop = Planner.manuallyStopped(prefs);
         boolean stopPending = prefs.getLong("stopVehiclePending", 0) > now;
         boolean running = cycleEnd > now && !manualStop;
@@ -2531,7 +2590,12 @@ public final class MainActivity extends Activity {
         double defaultTarget = Planner.climateOptions(prefs, null, ZoneId.systemDefault()).temperature() / 2.0;
         double target = activeClimate ? temperature.target() : defaultTarget;
         set(targetTemperature, t(R.string.set) + dashboardTemperature(target));
-        set(statusDetail, external && !running && !awaiting && !stopPending ? t(R.string.remaining_time_unknown) : "");
+        set(statusDetail, external && !running && !awaiting && !stopPending ? t(R.string.remaining_time_unknown)
+            : activeClimate ? switch(temperature.mode()) {
+                case HEATING -> t(R.string.probably_heating);
+                case COOLING -> t(R.string.probably_refrigerate);
+                case UNKNOWN -> t(R.string.heating_or_cooling_unknown);
+            } : "");
         statusDetail.setVisibility(statusDetail.length() == 0 ? View.GONE : View.VISIBLE);
         boolean showWindow = !manualStop && end > now && Planner.hasConfirmedWindow(this, end);
         clocks.setVisibility(running || showWindow ? View.VISIBLE : View.GONE);
@@ -2539,8 +2603,7 @@ public final class MainActivity extends Activity {
         cycleMetric.setVisibility(running ? View.VISIBLE : View.GONE);
         clockDivider.setVisibility(showWindow && running && !stackControls() ? View.VISIBLE : View.GONE);
         String windowTime = showWindow ? countdown(end - now) : "";
-        float clockSize = windowTime.length() >= 7 ? 42
-            : getResources().getConfiguration().fontScale < 0.95f ? 74 : 58;
+        float clockSize = windowTime.length() >= 7 ? 37 : 53;
         if (windowClock.getTag() == null || !windowClock.getTag().equals(clockSize)) {
             windowClock.setTextSize(clockSize);
             windowClock.setTag(clockSize);
@@ -2556,6 +2619,15 @@ public final class MainActivity extends Activity {
         } else {
             timeline.setVisibility(View.GONE);
         }
+        float remaining = showWindow && end > windowStart ? Math.max(0, Math.min(1, (float)(end-now)/(end-windowStart)))
+            : running ? Math.max(0, Math.min(1, (float)(cycleEnd-now)/Schedule.INTERVAL)) : 0;
+        gauge.setProgress(remaining, running || showWindow);
+        int confirmed = prefs.getInt("activeConfirmedCycles",0);
+        int planned = Schedule.cycleCount(prefs.getLong("activeSession",0),prefs.getLong("activeEnd",0));
+        gaugeCount.setVisibility(showWindow && planned>0 ? View.VISIBLE : View.GONE);
+        set(gaugeCount,confirmed+t(R.string.of)+planned+t(R.string.cycles_confirmed));
+        gaugeHint.setVisibility(running || showWindow ? View.GONE : View.VISIBLE);
+        set(gaugeHint, awaiting ? "…" : dashboardTemperature(target));
         long kiaResume = KiaBackoff.until(prefs);
         boolean kiaPaused = kiaResume > now;
         long remainingCooldown = Planner.cooldownEnd(this) - now;
@@ -2605,12 +2677,12 @@ public final class MainActivity extends Activity {
         liveStep.setVisibility(step.isEmpty() ? View.GONE : View.VISIBLE);
         boolean canStop = linked && (running || external || awaiting || unconfirmed || end > now
             || prefs.getLong("stopVehiclePending", 0) > now);
-        manualButton.setVisibility(canStop && manual && ready ? View.GONE : View.VISIBLE);
+        manualButton.setVisibility(canStop && ready ? View.GONE : View.VISIBLE);
         manualButton.setEnabled(!manual || !ready);
         set(manualButton, ready ? t(R.string.start_manually) : t(R.string.to_settings));
         stopButton.setVisibility(canStop ? View.VISIBLE : View.GONE);
         stopButton.setEnabled(!KiaStartService.stopInProgress());
-        set(stopButton, KiaStartService.stopInProgress() ? "Stoppen…" : t(R.string.stop));
+        set(stopButton, KiaStartService.stopInProgress() ? t(R.string.stopping_climate) : t(R.string.stop));
         onceButton.setVisibility(ready ? View.VISIBLE : View.GONE);
         onceButton.setEnabled(!onceActive);
         set(onceButton, onceActive ? t(R.string.one_time_period_is_running) : onceStart > now
@@ -2626,6 +2698,7 @@ public final class MainActivity extends Activity {
             + ", " + batteryDetail + t(R.string.refresh_battery_status));
         extendAction.setVisibility(!manualStop && showWindow && prefs.getInt("activeConfirmedCycles", 0) > 0
             ? View.VISIBLE : View.GONE);
+        extensionRow.setVisibility(extendAction.getVisibility());
         repeatAction.setVisibility(!canStop && ready && prefs.contains("previousManualMinutes") ? View.VISIBLE : View.GONE);
         preflightAction.setVisibility(displayedNext == null ? View.GONE : View.VISIBLE);
         nextPreviewCard.setVisibility(displayedNext != null || !forecast.isEmpty() ? View.VISIBLE : View.GONE);
@@ -2689,7 +2762,7 @@ public final class MainActivity extends Activity {
         }
         if (shownClimateIcon != icon) {
             shownClimateIcon = icon;
-            decorate(overall, icon, tint, 28);
+            decorate(overall, icon, ACCENT, 23);
         }
         if (!java.util.Objects.equals(overall.getTooltipText(), estimate)) overall.setTooltipText(estimate);
         String description = estimate == null ? overall.getText().toString() : overall.getText() + " · " + estimate;
@@ -2699,7 +2772,7 @@ public final class MainActivity extends Activity {
     }
 
     private void fitHistory(LinearLayout page, LinearLayout log) {
-        if (section != 0 || historyScroll.getHeight() == 0) return;
+        if (section != 3 || historyScroll.getHeight() == 0) return;
         Rect position = new Rect();
         page.offsetDescendantRectToMyCoords(log, position);
         int available = scroll.getHeight() - scroll.getPaddingTop() - scroll.getPaddingBottom()
@@ -2906,22 +2979,7 @@ public final class MainActivity extends Activity {
 
     private FrameLayout withBackdrop(View content) {
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{OBSIDIAN, 0xff181a1d, 0xff000000}));
-        ImageView art = new ImageView(this);
-        art.setImageResource(R.drawable.obsidian_background);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        art.setAlpha(0.32f);
-        art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        frame.addView(art, -1, -1);
-        View shade = new View(this);
-        shade.setBackgroundColor(0x6500101e);
-        shade.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        frame.addView(shade, -1, -1);
-        View sheen = new View(this);
-        sheen.setBackground(new GlassSheen(false));
-        sheen.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        frame.addView(sheen, -1, -1);
+        frame.setBackgroundColor(OBSIDIAN);
         frame.addView(content, -1, -1);
         return frame;
     }
@@ -2931,41 +2989,52 @@ public final class MainActivity extends Activity {
     }
 
     private GradientDrawable glassSurface(boolean prominent, int radius) {
-        int[] tint = prominent ? new int[]{0xf1234052, 0xfa0c2434, 0xf0071a2a}
-            : new int[]{0xed244453, 0xe1132d3d, 0xe70c202f};
-        var surface = new GradientDrawable(GradientDrawable.Orientation.TL_BR, tint);
+        int[] tint = prominent ? new int[]{0xff1d2022, 0xff141719} : new int[]{0xff191c1e, 0xff121517};
+        var surface = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, tint);
         surface.setCornerRadius(dp(radius));
-        surface.setStroke(dp(1), prominent ? 0xbd83d6ef : 0x839bc6db);
+        surface.setStroke(dp(1), prominent ? 0xff666d68 : 0xff3d4340);
         return surface;
     }
 
     private LinearLayout card(LinearLayout page, String title, boolean prominent) {
-        LinearLayout card = column();
-        var surface = glassSurface(prominent, 18);
-        if (prominent) {
-            card.setBackground(new LayerDrawable(new android.graphics.drawable.Drawable[]{surface, new GlassSheen(true)}));
-        } else {
-            card.setBackground(surface);
-        }
-        card.setPadding(dp(13), dp(12), dp(13), dp(12));
-        if (title != null) {
-            boolean compact = title.equals(t(R.string.traction_battery)) || title.equals(t(R.string.next_start));
-            var heading = text(title, compact ? 16 : 21, INK, true);
-            int icon = 0;
-            if (title.equals(t(R.string.traction_battery))) icon = R.drawable.ic_ui_battery;
-            else if (title.equals(t(R.string.next_start)) || title.equals(t(R.string.weekly_schedule))) icon = R.drawable.ic_ui_calendar;
-            else if (title.equals(t(R.string.recent_notifications))) icon = R.drawable.ic_ui_list;
-            else if (title.equals(t(R.string.standard_heating))) icon = R.drawable.ic_ui_heat;
-            else if (title.equals(t(R.string.notifications))) icon = R.drawable.ic_ui_bell;
-            else if (title.equals("Kia Connect")) icon = R.drawable.ic_ui_link;
-            if (icon != 0) decorate(heading, icon, ACCENT, compact ? 18 : 24);
-            heading.setPadding(0, 0, 0, dp(4));
-            card.addView(heading);
-        }
+        LinearLayout panel = column();
+        panel.setPadding(0, dp(8), 0, dp(8));
         var layout = new LinearLayout.LayoutParams(-1, -2);
-        layout.topMargin = dp(12);
-        page.addView(card, layout);
-        return card;
+        layout.topMargin = dp(8);
+        page.addView(panel, layout);
+        if (page == sections[2] && title != null) {
+            panel.setPadding(0,0,0,0);layout.topMargin=0;
+            if(title.equals(t(R.string.climate_profiles)) || title.equals(t(R.string.notifications)) || title.equals("Kia Connect")) {
+                String category = title.equals(t(R.string.climate_profiles)) ? t(R.string.cockpit_climate)
+                    : title.equals(t(R.string.notifications)) ? t(R.string.cockpit_preferences) : t(R.string.cockpit_connection);
+                var categoryLabel=text(category.toUpperCase(AppLanguage.locale()),11,MUTED,true);
+                categoryLabel.setLetterSpacing(0.10f);categoryLabel.setPadding(dp(8),dp(16),0,dp(4));
+                panel.addView(categoryLabel);
+            }
+            Button heading = addButton(panel, title + "  ›", false, () -> {});
+            heading.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            heading.setTextSize(15); heading.setMinHeight(dp(56));heading.setMinimumHeight(dp(56));
+            heading.setPadding(dp(10),dp(10),dp(10),dp(10));
+            heading.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22d5fa38), null, null));
+            int icon = title.equals(t(R.string.notifications)) ? R.drawable.ic_ui_bell
+                : title.equals(t(R.string.standard_heating)) ? R.drawable.ic_ui_heat
+                : title.equals("Kia Connect") ? R.drawable.ic_ui_link
+                : title.equals(t(R.string.climate_profiles)) ? R.drawable.ic_ui_fan : R.drawable.ic_ui_list;
+            decorate(heading, icon, ACCENT, 20);
+            var body = column(); body.setPadding(dp(8), dp(4), dp(8), dp(12)); body.setVisibility(View.GONE);
+            panel.addView(body);
+            heading.setOnClickListener(view -> {
+                boolean open = body.getVisibility() != View.VISIBLE;
+                body.setVisibility(open ? View.VISIBLE : View.GONE);
+                heading.setText(title + (open ? "  ⌃" : "  ›"));
+            });
+            divider(panel);
+            return body;
+        }
+        if (title != null) {
+            var heading = text(title, 19, INK, true); heading.setPadding(0,0,0,dp(10)); panel.addView(heading);
+        }
+        return panel;
     }
 
     private Button addButton(LinearLayout parent, String label, boolean primary, Runnable action) {
@@ -2988,11 +3057,21 @@ public final class MainActivity extends Activity {
         track.setCornerRadius(dp(10));
         toggle.setTrackDrawable(track);
         toggle.setSplitTrack(false);
-        toggle.setTrackTintList(new ColorStateList(states, new int[]{0xff21bcd7, 0xff435f70}));
-        toggle.setThumbTintList(new ColorStateList(states, new int[]{0xffeafcff, 0xffd5e0e7}));
+        toggle.setTrackTintList(new ColorStateList(states, new int[]{ACCENT, 0xff4a504d}));
+        toggle.setThumbTintList(new ColorStateList(states, new int[]{0xfff2f5e6, 0xffbfc4bf}));
         toggle.setSwitchMinWidth(dp(42));
         toggle.setSwitchPadding(dp(8));
         toggle.setTextColor(INK);
+    }
+
+    private void styleMode(Button button, boolean selected) {
+        if (Boolean.valueOf(selected).equals(button.getTag())) return;
+        button.setTag(selected);button.setSelected(selected);
+        var shape = new GradientDrawable(); shape.setColor(selected ? ACCENT : android.graphics.Color.TRANSPARENT);
+        shape.setCornerRadius(dp(13));
+        button.setBackgroundTintList(null);
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33d5fa38),shape,null));
+        button.setPadding(0,0,0,0);button.setTextColor(selected ? 0xff121810 : MUTED);
     }
 
     private void styleButton(Button button, boolean primary, int horizontalPadding) {
@@ -3002,16 +3081,16 @@ public final class MainActivity extends Activity {
     private void styleButton(Button button, int color, int horizontalPadding) {
         boolean primary = color != 0;
         GradientDrawable surface = primary ? new GradientDrawable() : new GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x882b4758, 0x53132637});
+            GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xff272c2a, 0xff171b19});
         if (color == CORAL) {
             surface.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
-            surface.setColors(new int[]{0xffff9281, 0xfff55450});
+            surface.setColors(new int[]{0xffff4f5c, 0xffd82132});
         } else if (primary) {
             surface.setColor(color);
         }
-        surface.setStroke(dp(1), color == CORAL ? 0xffffa99a : primary ? color : 0x739bbdcd);
+        surface.setStroke(dp(1), color == CORAL ? 0xffff7b85 : primary ? color : 0xff626b64);
         surface.setCornerRadius(dp(13));
-        int ink = primary ? 0xff0b141d : INK;
+        int ink = color == CORAL ? INK : primary ? 0xff121810 : INK;
         var ripple = new RippleDrawable(ColorStateList.valueOf(primary ? 0x22050a10 : 0x33e6e8ec), surface, null);
         button.setBackgroundTintList(null);
         button.setBackground(new InsetDrawable(ripple, 0, dp(3), 0, dp(3)));
@@ -3025,7 +3104,8 @@ public final class MainActivity extends Activity {
         var icon = getDrawable(resource);
         icon.setTint(color);
         icon.setBounds(0, 0, dp(size), dp(size));
-        label.setCompoundDrawablesRelative(icon, null, null, null);
+        if (label == overall) label.setCompoundDrawables(null, icon, null, null);
+        else label.setCompoundDrawablesRelative(icon, null, null, null);
         label.setCompoundDrawablePadding(dp(7));
     }
 

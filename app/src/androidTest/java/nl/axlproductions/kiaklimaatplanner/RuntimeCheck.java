@@ -25,7 +25,10 @@ public final class RuntimeCheck extends Instrumentation {
             Context context = getTargetContext();
             if (!Build.PRODUCT.contains("sdk_gphone")) throw new AssertionError("Emulator test only");
             AppLanguage.select(context, "english-profiles".equals(phase) || "release-improvements".equals(phase) ? 1 : 0);
-            if ("release-improvements".equals(phase)) {
+            if ("cockpit-ui".equals(phase)) {
+                CockpitUiCheck.run(this, context);
+                results.putString("stream", "\nCockpit UI: active/idle controls, day selection, edit/delete cancellation, settings accordions and seven synthetic-data screenshots captured.\n");
+            } else if ("release-improvements".equals(phase)) {
                 SupportToolsCheck.run(context);
                 StatusDetailsCheck.run(context);
                 WatchChecks.run(context);

@@ -1,0 +1,15 @@
+<resources>
+    <string name="cockpit_climate">Climat</string>
+    <string name="cockpit_planning">Planning</string>
+    <string name="cockpit_insight">Bilan</string>
+    <string name="cockpit_more">Plus</string>
+    <string name="cockpit_weekly">Semaine</string>
+    <string name="cockpit_planning_options">Options de planning</string>
+    <string name="cockpit_add_slot">Ajouter une plage</string>
+    <string name="cockpit_support">Aide et mises à jour</string>
+    <string name="cockpit_manual">Manuel</string>
+    <string name="cockpit_once">Unique</string>
+    <string name="cockpit_slots_full">2/2 créneaux configurés</string>
+    <string name="cockpit_preferences">Préférences</string>
+    <string name="cockpit_connection">Connexion et application</string>
+</resources>

@@ -5,12 +5,12 @@
     android:insetTop="12dp"
     android:insetBottom="12dp">
     <shape android:shape="rectangle">
-        <corners android:radius="24dp" />
+        <corners android:radius="18dp" />
         <gradient
             android:angle="315"
-            android:startColor="#FF254957"
-            android:centerColor="#FF132F42"
-            android:endColor="#FF091D2B" />
-        <stroke android:width="1dp" android:color="#8F96C6DB" />
+            android:startColor="#FF252A2C"
+            android:centerColor="#FF191D1F"
+            android:endColor="#FF101315" />
+        <stroke android:width="1dp" android:color="#8F777E80" />
     </shape>
 </inset>

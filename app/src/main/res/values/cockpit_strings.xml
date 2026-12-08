@@ -1,0 +1,15 @@
+<resources>
+    <string name="cockpit_climate">Climate</string>
+    <string name="cockpit_planning">Planning</string>
+    <string name="cockpit_insight">Insights</string>
+    <string name="cockpit_more">More</string>
+    <string name="cockpit_weekly">Weekly</string>
+    <string name="cockpit_planning_options">Planning options</string>
+    <string name="cockpit_add_slot">Add time slot</string>
+    <string name="cockpit_support">Support and updates</string>
+    <string name="cockpit_manual">Manual</string>
+    <string name="cockpit_once">One-time</string>
+    <string name="cockpit_slots_full">2/2 time slots configured</string>
+    <string name="cockpit_preferences">Preferences</string>
+    <string name="cockpit_connection">Connection &amp; app</string>
+</resources>

@@ -76,6 +76,7 @@ public final class MainActivity extends Activity {
     private CockpitGauge gauge;
     private LinearLayout extensionRow;
     private Button modeManual, modeOnce, modeWeek;
+    private int selectedMode = -1;
     private TextView screenTitle, screenDate, gaugeHint, gaugeCount;
     private final Button[] daySelectors = new Button[7];
     private final Button[] addSlotButtons = new Button[7];
@@ -331,6 +332,7 @@ public final class MainActivity extends Activity {
 
 
         refreshWindows();
+        selectedMode = state == null ? -1 : state.getInt("cockpitMode", -1);
         showSection(state == null ? 0 : state.getInt("section", 0));
         Planner.resumeClimateMonitoring(this, System.currentTimeMillis());
         Planner.schedule(this);
@@ -342,6 +344,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("cockpitMode", selectedMode);
         state.putInt("section", section);
         state.putString("pendingDiagnostic", pendingDiagnostic);
         state.putBoolean("reopeningFromBackground", reopeningFromBackground);
@@ -361,7 +364,7 @@ public final class MainActivity extends Activity {
         page.addView(modes, -1, -2);
         modeManual = addButton(modes, t(R.string.cockpit_manual), true, this::manual);
         modeOnce = addButton(modes, t(R.string.cockpit_once), false, this::planOnce);
-        modeWeek = addButton(modes, t(R.string.cockpit_weekly), false, () -> showSection(1));
+        modeWeek = addButton(modes, t(R.string.cockpit_weekly), false, () -> { selectMode(2); showSection(1); });
         for (int i = 0; i < modes.getChildCount(); i++) {
             var button = (Button) modes.getChildAt(i); button.setTextSize(12); button.setMinWidth(0); button.setMinimumWidth(0);
             button.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1));
@@ -1092,6 +1095,7 @@ public final class MainActivity extends Activity {
     }
 
     private void manual(boolean repeat, boolean retry) {
+        selectMode(0);
         if (retry && prefs.getLong("lastFailure", 0) == 0) return;
         if (!KiaCloud.linked(this) || KiaCloud.needsLink(this) || !Planner.hasAlarmAccess(this)) {
             if (retry) recoverFailure();
@@ -1185,6 +1189,7 @@ public final class MainActivity extends Activity {
     }
 
     private void planOnce() {
+        selectMode(1);
         if (!KiaCloud.linked(this) || KiaCloud.needsLink(this) || !Planner.hasAlarmAccess(this)) {
             showSection(2);
             return;
@@ -2547,9 +2552,9 @@ public final class MainActivity extends Activity {
         boolean combined = Planner.isCombined(prefs, now);
         boolean onceActive = Planner.onceActive(prefs, now);
         long onceStart = prefs.getLong("onceStart", 0);
-        styleMode(modeOnce,onceActive);
-        styleMode(modeWeek,!manual && !onceActive && end>now);
-        styleMode(modeManual,manual || (!onceActive && end<=now));
+        int mode = selectedMode >= 0 ? selectedMode : onceActive || onceStart > now ? 1
+            : !manual && end > now ? 2 : 0;
+        renderMode(mode);
         boolean manualStop = Planner.manuallyStopped(prefs);
         boolean stopPending = prefs.getLong("stopVehiclePending", 0) > now;
         boolean running = cycleEnd > now && !manualStop;
@@ -3062,6 +3067,17 @@ public final class MainActivity extends Activity {
         toggle.setSwitchMinWidth(dp(42));
         toggle.setSwitchPadding(dp(8));
         toggle.setTextColor(INK);
+    }
+
+    private void selectMode(int mode) {
+        selectedMode = mode;
+        renderMode(mode);
+    }
+
+    private void renderMode(int mode) {
+        styleMode(modeManual, mode == 0);
+        styleMode(modeOnce, mode == 1);
+        styleMode(modeWeek, mode == 2);
     }
 
     private void styleMode(Button button, boolean selected) {

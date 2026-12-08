@@ -1,12 +1,11 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android" android:paddingMode="stack">
     <item>
         <inset
-            android:insetLeft="15%"
-            android:insetTop="15%"
-            android:insetRight="15%"
-            android:insetBottom="15%">
-            <bitmap android:src="@drawable/climate_artwork" android:gravity="fill" android:filter="true" />
+            android:insetLeft="18%"
+            android:insetTop="18%"
+            android:insetRight="18%"
+            android:insetBottom="18%">
+            <bitmap android:src="@drawable/cockpit_launcher" android:gravity="fill" android:filter="true" />
         </inset>
     </item>
-    <item android:drawable="@drawable/ic_climate_rim" />
 </layer-list>

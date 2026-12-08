@@ -116,6 +116,12 @@ final class CockpitUiCheck {
             capture(test, context, "cockpit-idle");
             test.runOnMainSync(() -> invoke(screen, "planOnce"));
             settle(test);
+            test.runOnMainSync(() -> {
+                invoke(screen, "refresh");
+                if (!((View)field(screen, "modeOnce")).isSelected()
+                        || ((View)field(screen, "modeManual")).isSelected())
+                    throw new AssertionError("One-time selection must remain highlighted after refresh");
+            });
             capture(test, context, "cockpit-once");
             test.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             settle(test);

@@ -12,4 +12,5 @@
     <string name="cockpit_slots_full">2/2 créneaux configurés</string>
     <string name="cockpit_preferences">Préférences</string>
     <string name="cockpit_connection">Connexion et application</string>
+    <string name="battery_check_unavailable">Démarrage bloqué : état récent de la batterie et du branchement indisponible chez Kia.</string>
 </resources>

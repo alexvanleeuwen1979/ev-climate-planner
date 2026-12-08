@@ -565,7 +565,7 @@ public final class Planner extends BroadcastReceiver {
     static synchronized void skipByRule(Context context, Schedule.Slot slot, ClimateRules.Reason reason) {
         if (!stillCurrent(context, slot)) return;
         var cause = switch (reason) {
-            case LOW_BATTERY -> StartLedger.Cause.BATTERY;
+            case LOW_BATTERY, BATTERY_UNKNOWN -> StartLedger.Cause.BATTERY;
             case MILD -> StartLedger.Cause.MILD;
             case AWAY -> StartLedger.Cause.AWAY;
             case LOCATION_UNKNOWN -> StartLedger.Cause.LOCATION;

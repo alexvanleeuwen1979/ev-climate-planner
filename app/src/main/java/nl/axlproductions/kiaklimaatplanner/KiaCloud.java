@@ -58,7 +58,16 @@ final class KiaCloud {
             PyObject api = module(context);
             PyObject prepared = api.callAttr("prepare_start", KiaSessionStore.read(context));
             KiaSessionStore.save(context, prepared.asList().get(2).toString());
-            var before = new JSONObject();
+            // Every command, including manual and continuation cycles, checks a refreshed sample.
+            var before = new JSONObject(api.callAttr("battery", prepared, true).toString());
+            EnergyHistory.captureBattery(context, before);
+            publishBattery(context, before);
+            var batteryRule = ClimateRules.batteryGuard(Planner.prefs(context), before, System.currentTimeMillis());
+            if (batteryRule != null) {
+                if (slot != null) Planner.skipByRule(context, slot, batteryRule);
+                else startProblem(context, null, System.currentTimeMillis(), batteryRule.label(), StartLedger.Cause.BATTERY);
+                return;
+            }
             if (slot != null && !paused) {
                 if (!Planner.stillCurrent(context, slot)) return;
                 if (vehicleInUse(api, prepared)) {
@@ -66,8 +75,6 @@ final class KiaCloud {
                     return;
                 }
                 if (!Planner.stillCurrent(context, slot)) return;
-                before = cachedClimate(api, prepared);
-                EnergyHistory.captureBattery(context, before);
                 long measured = before.optLong("time", 0);
                 if (Planner.waitForExternalClimate(context, slot, measured, climateActive(before))) return;
                 var settings = Planner.prefs(context);
@@ -450,11 +457,13 @@ final class KiaCloud {
                 || prefs.getLong("stopVehiclePending", 0) > now) {
             return requested ? t(R.string.last_status_shown_the_planner_is) : null;
         }
-        long last = prefs.getLong("lastDashboardKiaRequest", 0);
+        // A background cached read must not consume the user's forced-refresh allowance.
+        String requestKey = requested ? "lastManualKiaRequest" : "lastDashboardKiaRequest";
+        long last = prefs.getLong(requestKey, 0);
         if (last > 0 && last <= now && now - last < Schedule.MINUTE) {
             return requested ? t(R.string.last_status_shown_you_can_refresh) : null;
         }
-        prefs.edit().putLong("lastDashboardKiaRequest", now).apply();
+        prefs.edit().putLong(requestKey, now).apply();
         readBattery(context, requested);
         return null;
     }

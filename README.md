@@ -10,15 +10,15 @@ Open the downloaded APK on Android 8.0 or later. Each version remains available 
 
 An independent Android app for scheduling remote cabin climate on compatible European Kia vehicles. Live vehicle testing so far has been on a European Kia e-Niro. The app can link other Kia models exposed by the European Kia Connect service and lets you choose a vehicle if your account contains more than one. It controls one selected vehicle at a time. Model, model year, trim, country and Kia Connect capabilities can affect what works. This project is unaffiliated with Kia. Choose Dutch, English, German, French or Spanish in Settings. The app follows a supported phone language initially and otherwise uses English.
 
-## Latest release — 0.6.1 · Cockpit
+## Latest release — 0.6.2 · Cockpit
 
-Adds the matching Cockpit launcher icon and fixes the One-time mode highlight so it remains selected during refresh.
+Refreshes the battery before every climate start and enforces the unplugged-battery minimum for manual starts and follow-up cycles too. Missing or stale data blocks a start when that minimum is configured. Manual forced refresh no longer gets blocked by an automatic cached read. Includes the matching Cockpit launcher icon and persistent One-time mode highlight from 0.6.1.
 
 New graphite-and-lime Cockpit interface with a live circular countdown, amber elapsed timeline, prominent Stop and +15/+30/+45 minute extension controls. A matching animated intro welcomes you into the app.
 
 Four bottom tabs organize the existing features: **Climate**, **Planning**, **Insights**, and **More**. Planning has a day selector and explicit edit/delete controls; More groups settings into expandable sections. Energy, diagnosis and seven-day notifications are under Insights. The existing Kia confirmation, polling, heating, profiles and watch behavior are retained. New navigation text is translated into all five supported languages.
 
-[Download 0.6.1 and read all changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.1). Watch delivery and layout still require a physical watch acceptance test; enable the app in your watch companion app.
+[Download 0.6.2 and read all changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.2). Watch delivery and layout still require a physical watch acceptance test; enable the app in your watch companion app.
 
 The GitHub APK uses the public release signing certificate. An earlier developer/debug installation may require exporting the planning, uninstalling that build, and signing in again after installing this release. Existing public 0.5.8 and 0.5.9 installations can update with the same release certificate.
 

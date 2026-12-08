@@ -25,7 +25,10 @@ public final class RuntimeCheck extends Instrumentation {
             Context context = getTargetContext();
             if (!Build.PRODUCT.contains("sdk_gphone")) throw new AssertionError("Emulator test only");
             AppLanguage.select(context, "english-profiles".equals(phase) || "release-improvements".equals(phase) ? 1 : 0);
-            if ("cockpit-ui".equals(phase)) {
+            if ("battery-guard".equals(phase)) {
+                BatteryGuardCheck.run(context);
+                results.putString("stream", "\nBattery guard and manual refresh regression checks passed.\n");
+            } else if ("cockpit-ui".equals(phase)) {
                 CockpitUiCheck.run(this, context);
                 results.putString("stream", "\nCockpit UI: active/idle controls, day selection, edit/delete cancellation, settings accordions and seven synthetic-data screenshots captured.\n");
             } else if ("release-improvements".equals(phase)) {
@@ -637,7 +640,12 @@ public final class RuntimeCheck extends Instrumentation {
                     calls.append('unexpected status check')
                     raise RuntimeError('unexpected status check')
                 kia_mobile.prepare_start = lambda session: (None, None, session)
-                kia_mobile.battery = kia_mobile.vehicle_in_use = kia_mobile.climate_environment = preflight
+                kia_mobile.vehicle_in_use = kia_mobile.climate_environment = preflight
+                def battery(*args):
+                    import json, time
+                    calls.append('battery')
+                    return json.dumps({"percentage":60,"plugged":False,"time":int(time.time()*1000)})
+                kia_mobile.battery = battery
                 def start(*args):
                     calls.append('start')
                     if calls.count('start') > 1:
@@ -669,7 +677,7 @@ public final class RuntimeCheck extends Instrumentation {
             if (!Planner.manual(context, 15)) throw new AssertionError("Manual restart unavailable after confirmation");
             waitForState(() -> "LIMIT".equals(prefs.getString("retryCause", "")), "Kia rejection was not logged");
             if (Planner.cycleEnd(context) != 0 || KiaBackoff.until(prefs) != until
-                    || !"['start', 'stop', 'start']".equals(calls.toString())) {
+                    || !"['battery', 'start', 'stop', 'battery', 'start']".equals(calls.toString())) {
                 throw new AssertionError("Rejected start changed the timer or made extra Kia requests: " + calls);
             }
         } finally {
@@ -719,7 +727,7 @@ public final class RuntimeCheck extends Instrumentation {
                     || VehicleWatch.claim(context, slot, first + 5 * Schedule.MINUTE, -1).allowed()) {
                 throw new AssertionError("The retry must wait 60 seconds and remain the final check");
             }
-            prefs.edit().clear().putLong("lastDashboardKiaRequest", now).commit();
+            prefs.edit().clear().putLong("lastManualKiaRequest", now).commit();
             String notice = KiaCloud.refreshDashboard(context, true);
             if (notice == null || !notice.contains("na één minuut"))
                 throw new AssertionError("Repeated manual refresh outside a cycle was not throttled");
@@ -938,7 +946,7 @@ public final class RuntimeCheck extends Instrumentation {
                     || ClimateRules.skip(prefs, true, vehicle, env.put("weatherLocation", "51.010000,4.010000"), now)
                         != ClimateRules.Reason.AWAY
                     || ClimateRules.skip(prefs, true, vehicle, env, now + 16 * minute) != ClimateRules.Reason.LOCATION_UNKNOWN
-                    || ClimateRules.skip(prefs, false, vehicle, env, now + 16 * minute) != null) {
+                    || ClimateRules.skip(prefs, false, vehicle, env, now + 16 * minute) != ClimateRules.Reason.BATTERY_UNKNOWN) {
                 throw new AssertionError("Conditions did not distinguish plugged, low battery, mild weather and stale location");
             }
             prefs.edit().putInt("minimumUnpluggedBattery", 0).putBoolean("skipMild", false).commit();

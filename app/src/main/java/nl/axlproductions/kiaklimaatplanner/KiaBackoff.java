@@ -36,7 +36,8 @@ final class KiaBackoff {
 
     static synchronized boolean resumeAfterStatus(SharedPreferences prefs, long expectedPause, long now) {
         if (expectedPause <= now || until(prefs) != expectedPause) return false;
-        prefs.edit().remove(UNTIL).remove(MANUAL_NEXT).putLong("lastDashboardKiaRequest", now).apply();
+        prefs.edit().remove(UNTIL).remove(MANUAL_NEXT).putLong("lastDashboardKiaRequest", now)
+            .putLong("lastManualKiaRequest", now).apply();
         return true;
     }
 

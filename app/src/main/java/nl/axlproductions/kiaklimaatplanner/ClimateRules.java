@@ -16,6 +16,7 @@ final class ClimateRules {
 
     enum Reason {
         LOW_BATTERY(R.string.battery_below_the_set_limit),
+        BATTERY_UNKNOWN(R.string.battery_check_unavailable),
         MILD(R.string.outside_temperature_within_the_comfort_range),
         AWAY(R.string.car_is_outside_the_home_zone),
         LOCATION_UNKNOWN(R.string.no_recent_kia_location_for_the);
@@ -58,16 +59,24 @@ final class ClimateRules {
                 Double.longBitsToDouble(prefs.getLong("homeLon", 0)), distance);
             if (distance[0] > HOME_RADIUS) return Reason.AWAY;
         }
-        int threshold = prefs.getInt("minimumUnpluggedBattery", 0);
-        double battery = vehicle.optDouble("percentage", -1);
-        if (threshold > 0 && fresh(vehicle.optLong("time"), now, FRESH) && Boolean.FALSE.equals(vehicle.opt("plugged"))
-                && battery >= 0 && battery < threshold) return Reason.LOW_BATTERY;
+        Reason batteryRule = batteryGuard(prefs, vehicle, now);
+        if (batteryRule != null) return batteryRule;
         if (prefs.getBoolean("skipMild", false)
                 && fresh(environment.optLong("time"), now, environment.optBoolean("fromWeather") ? LOCATION_AGE : FRESH)) {
             double outside = environment.optDouble("outside");
             if (outside >= prefs.getInt("mildMin", 18) && outside <= prefs.getInt("mildMax", 22)) return Reason.MILD;
         }
         return null;
+    }
+
+    static Reason batteryGuard(SharedPreferences prefs, JSONObject vehicle, long now) {
+        int threshold = prefs.getInt("minimumUnpluggedBattery", 0);
+        if (threshold <= 0) return null;
+        double battery = vehicle.optDouble("percentage", -1);
+        if (!fresh(vehicle.optLong("time"), now, FRESH) || !Double.isFinite(battery)
+                || battery < 0 || battery > 100 || !(vehicle.opt("plugged") instanceof Boolean))
+            return Reason.BATTERY_UNKNOWN;
+        return !vehicle.optBoolean("plugged") && battery <= threshold ? Reason.LOW_BATTERY : null;
     }
 
     static double[] position(JSONObject environment, long now) {

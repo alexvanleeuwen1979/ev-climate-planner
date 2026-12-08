@@ -13,4 +13,11 @@
     <string name="cockpit_preferences">Voorkeuren</string>
     <string name="cockpit_connection">Koppeling en app</string>
     <string name="battery_check_unavailable">Klimaatstart geblokkeerd: geen recente accu- en stekkerstatus van Kia.</string>
+    <string name="cockpit_checking_battery">Accu controleren voor start…</string>
+    <string name="cockpit_start_confirmed">Kia heeft de klimaatstart bevestigd</string>
+    <string name="cockpit_battery_stale">Oudere meting · tik om te verversen</string>
+    <string name="cockpit_latest_activity">Laatste activiteit</string>
+    <string name="cockpit_no_activity">Nog geen activiteit</string>
+    <string name="cockpit_open_planning">Weekplanning openen</string>
+    <string name="cockpit_skip_next">Deze start overslaan</string>
 </resources>

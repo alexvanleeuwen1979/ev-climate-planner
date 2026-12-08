@@ -31,3 +31,7 @@ Existing controls remain: weekly/day/slot toggles, two-slot limit, planning opti
 ## Checks
 
 Debug/release builds and release lint completed. Unit-test task reports no JVM sources. Instrumentation passed for existing feature and support/readiness checks, plus new day selection, four navigation destinations, editor/delete cancellation and settings accordion reachability. Normal and larger text layouts were visually inspected. No live start/stop commands were issued for this release. Physical watch behavior is outside this visual review.
+
+## 0.6.3 follow-up review
+
+Reviewed compact idle, active countdown, checking/waiting stages and settings summaries at normal and 1.3 font scale. No clipped primary controls found. Added 8 dp gap between next-appointment actions; corrected the minimum-battery summary to strict greater-than. Mode selection shows relevant actions without opening a dialog. Actual progress keys clear after failure, and checking/waiting stages hide countdowns. Nine synthetic-data captures refreshed in docs/screenshots. Release build/lint, battery guard, feature/readiness checks and UI fixtures passed. Feature notification test requires Android notification permission; rerun passed after granting it on the emulator. No live climate commands or physical watch tests were performed.

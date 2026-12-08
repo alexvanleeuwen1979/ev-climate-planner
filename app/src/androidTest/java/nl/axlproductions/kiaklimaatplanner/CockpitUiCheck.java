@@ -105,15 +105,57 @@ final class CockpitUiCheck {
             if (Schedule.cycleCount(p.getLong("activeSession", 0), p.getLong("activeEnd", 0)) != 3)
                 throw new AssertionError("Screenshot fixture must contain exactly three cycles");
             capture(test, context, "cockpit-dashboard");
+            int activeGaugeHeight = ((View)field(screen, "gauge")).getHeight();
+            test.runOnMainSync(() -> {
+                ((View)field(screen, "modeOnce")).performClick();
+                invoke(screen, "refresh");
+                if (!((View)field(screen, "onceButton")).isShown() || ((View)field(screen, "manualButton")).isShown()
+                        || !((View)field(screen, "stopButton")).isShown())
+                    throw new AssertionError("One-time mode lost its action or running stop control");
+                ((View)field(screen, "modeWeek")).performClick();
+                invoke(screen, "refresh");
+                if (!((View)field(screen, "weeklyAction")).isShown()) throw new AssertionError("Weekly mode lacks action");
+                ((View)field(screen, "modeManual")).performClick();
+            });
             builtins.callAttr("exec", "active_climate = False", scope);
             var clear = p.edit().putBoolean("enabled", false).putBoolean("observedClimateOn", false);
             for (String key : new String[]{"manualFirst", "manualStart", "manualEnd", "activeSession", "activeEnd", "activeRunEnd",
                     "activeConfirmedCycles", "monitoringStart", "cycleEnd", "lastStart", "confirmedStart", "handled",
                     "externalClimateSeen", "externalClimateChecked", "monitoredContinuation", "observedOffFor", "status"}) clear.remove(key);
             clear.commit();
+            p.edit().putLong("onceStart", now + 60 * Schedule.MINUTE)
+                .putLong("onceEnd", now + 105 * Schedule.MINUTE).commit();
             test.runOnMainSync(() -> { invoke(screen, "refresh"); invoke(screen, "refreshWindows"); invoke(screen, "showSection", 0); });
             settle(test);
+            if (((View)field(screen, "gauge")).getHeight() >= activeGaugeHeight)
+                throw new AssertionError("Idle instrument did not become compact");
             capture(test, context, "cockpit-idle");
+            test.runOnMainSync(() -> {
+                if (!((View)field(screen, "skipNext")).isShown()) throw new AssertionError("Future one-time start has no skip action");
+                if (((TextView)field(screen, "latestActivity")).getText().length() == 0)
+                    throw new AssertionError("Latest activity missing");
+                ((View)field(screen, "skipNext")).performClick();
+            });
+            settle(test);
+            test.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            settle(test);
+            if (p.getLong("onceStart", 0) != now + 60 * Schedule.MINUTE)
+                throw new AssertionError("Cancelling skip changed the appointment");
+            p.edit().putLong("startCheckAt", System.currentTimeMillis()).commit();
+            test.runOnMainSync(() -> invoke(screen, "refresh"));
+            settle(test);
+            test.runOnMainSync(() -> {
+                if (!((TextView)field(screen, "liveStep")).getText().toString().contains(AppLanguage.t(R.string.cockpit_checking_battery))
+                        || ((View)field(screen, "clocks")).isShown())
+                    throw new AssertionError("Checking stage must be visible without countdown");
+            });
+            capture(test, context, "cockpit-checking");
+            p.edit().remove("startCheckAt").putLong("confirmationDeadline", System.currentTimeMillis() + 60_000).commit();
+            test.runOnMainSync(() -> invoke(screen, "refresh"));
+            settle(test);
+            if (((View)field(screen, "clocks")).isShown()) throw new AssertionError("Waiting for Kia showed a countdown");
+            capture(test, context, "cockpit-waiting");
+            p.edit().remove("confirmationDeadline").commit();
             test.runOnMainSync(() -> invoke(screen, "planOnce"));
             settle(test);
             test.runOnMainSync(() -> {
@@ -156,9 +198,9 @@ final class CockpitUiCheck {
             capture(test, context, "cockpit-settings");
             test.runOnMainSync(() -> {
                 View settings = ((android.widget.LinearLayout[])field(screen, "sections"))[2];
-                assertAccordion(settings, R.string.climate_profiles, R.string.manage_profiles);
-                assertAccordion(settings, R.string.standard_heating, R.string.steering_wheel_heating);
-                assertAccordion(settings, R.string.notifications, R.string.watch_test_setting);
+                assertAccordion(screen, settings, R.string.climate_profiles, R.string.manage_profiles);
+                assertAccordion(screen, settings, R.string.standard_heating, R.string.steering_wheel_heating);
+                assertAccordion(screen, settings, R.string.notifications, R.string.watch_test_setting);
             });
             test.runOnMainSync(() -> invoke(screen, "showSection", 3));
             settle(test);
@@ -187,11 +229,12 @@ final class CockpitUiCheck {
         try { Field field = owner.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(owner); }
         catch (Exception error) { throw new RuntimeException(error); }
     }
-    private static void assertAccordion(View parent, int heading, int child) {
+    private static void assertAccordion(MainActivity screen, View parent, int heading, int child) {
         View button = findText(parent, AppLanguage.t(heading) + "  ›", true);
         if (button == null) throw new AssertionError("Missing settings heading " + AppLanguage.t(heading));
         button.performClick();
-        View control = findText(parent, AppLanguage.t(child), false);
+        var bodies = (java.util.Map<?, ?>)field(screen, "settingsBodies");
+        View control = findText((View)bodies.get(AppLanguage.t(heading)), AppLanguage.t(child), false);
         if (control == null || !control.isShown()) throw new AssertionError("Hidden settings control " + AppLanguage.t(child));
         button.performClick();
         if (control.isShown()) throw new AssertionError("Accordion failed to close");

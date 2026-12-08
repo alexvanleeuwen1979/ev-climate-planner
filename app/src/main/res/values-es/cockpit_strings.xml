@@ -13,4 +13,11 @@
     <string name="cockpit_preferences">Preferencias</string>
     <string name="cockpit_connection">Conexión y aplicación</string>
     <string name="battery_check_unavailable">Inicio bloqueado: Kia no ofrece un estado reciente de batería y conexión.</string>
+    <string name="cockpit_checking_battery">Comprobando batería antes de iniciar…</string>
+    <string name="cockpit_start_confirmed">Kia confirmó el inicio del climatizador</string>
+    <string name="cockpit_battery_stale">Medición antigua · toca para actualizar</string>
+    <string name="cockpit_latest_activity">Última actividad</string>
+    <string name="cockpit_no_activity">Aún no hay actividad</string>
+    <string name="cockpit_open_planning">Abrir programación semanal</string>
+    <string name="cockpit_skip_next">Omitir este inicio</string>
 </resources>

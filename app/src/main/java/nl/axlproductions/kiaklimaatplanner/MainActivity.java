@@ -77,6 +77,11 @@ public final class MainActivity extends Activity {
     private LinearLayout extensionRow;
     private Button modeManual, modeOnce, modeWeek;
     private int selectedMode = -1;
+    private Button weeklyAction, skipNext;
+    private TextView latestActivity;
+    private final java.util.Map<String, Button> settingsHeadings = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, TextView> settingsSummaries = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, LinearLayout> settingsBodies = new java.util.LinkedHashMap<>();
     private TextView screenTitle, screenDate, gaugeHint, gaugeCount;
     private final Button[] daySelectors = new Button[7];
     private final Button[] addSlotButtons = new Button[7];
@@ -362,9 +367,9 @@ public final class MainActivity extends Activity {
         modes.setBackground(glassSurface(false, 16));
         modes.setPadding(dp(3), dp(3), dp(3), dp(3));
         page.addView(modes, -1, -2);
-        modeManual = addButton(modes, t(R.string.cockpit_manual), true, this::manual);
-        modeOnce = addButton(modes, t(R.string.cockpit_once), false, this::planOnce);
-        modeWeek = addButton(modes, t(R.string.cockpit_weekly), false, () -> { selectMode(2); showSection(1); });
+        modeManual = addButton(modes, t(R.string.cockpit_manual), true, () -> selectMode(0));
+        modeOnce = addButton(modes, t(R.string.cockpit_once), false, () -> selectMode(1));
+        modeWeek = addButton(modes, t(R.string.cockpit_weekly), false, () -> selectMode(2));
         for (int i = 0; i < modes.getChildCount(); i++) {
             var button = (Button) modes.getChildAt(i); button.setTextSize(12); button.setMinWidth(0); button.setMinimumWidth(0);
             button.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1));
@@ -428,20 +433,50 @@ public final class MainActivity extends Activity {
         onceButton=addButton(dashboard,t(R.string.plan_once),false,this::planOnce);
         decorate(onceButton,R.drawable.ic_ui_calendar,INK,20);
         repeatAction=addButton(dashboard,t(R.string.repeat_previous_start),false,() -> manual(true,false));
+        weeklyAction=addButton(dashboard,t(R.string.cockpit_open_planning),true,() -> showSection(1));
+        decorate(weeklyAction,R.drawable.ic_ui_calendar,0xff121810,20);
         liveStep=text("",12,MUTED,false); dashboard.addView(liveStep);
         cooldown=text("",12,MUTED,false);dashboard.addView(cooldown);
 
-        var nextRow=editorRow(page); nextRow.setPadding(0,dp(10),0,dp(4));
+        nextPreviewCard=card(page,null);
+        nextPreviewCard.setPadding(dp(12),dp(10),dp(12),dp(10));
+        nextPreviewCard.setBackground(glassSurface(false,16));
+        var nextRow=editorRow(nextPreviewCard);
         var nextDetails=addMetric(nextRow,1); nextView=clockReadout(22);nextDetails.addView(nextView);
         nextDay=text("",12,MUTED,false);nextDetails.addView(nextDay);
-        var insights=addButton(nextRow,t(R.string.recent_notifications)+"  ›",false,() -> showSection(3));
-        insights.setTextSize(12); insights.setLayoutParams(new LinearLayout.LayoutParams(0,dp(48),1.4f));
-        nextPreviewCard=card(page,null);
-        var previewRow=editorRow(nextPreviewCard); nextPreview=text("",12,MUTED,false);
-        previewRow.addView(nextPreview,new LinearLayout.LayoutParams(0,-2,1));
-        changeNext=addButton(previewRow,t(R.string.change),false,this::nextStartOptions);
+        changeNext=addButton(nextRow,t(R.string.change),false,this::nextStartOptions);
         changeNext.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
-        preflightAction=addButton(nextPreviewCard,t(R.string.check_next_start),false,this::showPreflight);
+        nextPreview=text("",12,MUTED,false);nextPreview.setPadding(0,dp(8),0,dp(5));nextPreviewCard.addView(nextPreview);
+        var nextActions=editorRow(nextPreviewCard);
+        preflightAction=addButton(nextActions,t(R.string.check_next_start),false,this::showPreflight);
+        preflightAction.setTextSize(12);preflightAction.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        skipNext=addButton(nextActions,t(R.string.cockpit_skip_next),false,() -> {
+            var upcoming=displayedNext;
+            if(Planner.upcomingWeekly(prefs,upcoming,System.currentTimeMillis())) applyWeeklyChange(upcoming,0);
+            else if(upcoming!=null && upcoming.session()>System.currentTimeMillis()
+                    && upcoming.session()==prefs.getLong("onceStart",0)) {
+                long expectedStart=upcoming.session();
+                new AlertDialog.Builder(this).setTitle(t(R.string.clear_schedule))
+                    .setMessage(format(expectedStart,"EEE d MMM · HH:mm"))
+                    .setNegativeButton(t(R.string.cancel),null)
+                    .setPositiveButton(t(R.string.clear_schedule),(dialog,which) -> {
+                        if(expectedStart>System.currentTimeMillis() && expectedStart==prefs.getLong("onceStart",0)) Planner.cancelOnce(this);
+                        refresh();
+                    }).show();
+            }
+        });
+        skipNext.setTextSize(12);
+        var skipSize=new LinearLayout.LayoutParams(0,-2,1);skipSize.setMarginStart(dp(8));
+        skipNext.setLayoutParams(skipSize);
+        var recent=card(page,null);
+        var recentHeading=addButton(recent,t(R.string.cockpit_latest_activity)+"  ›",false,() -> showSection(3));
+        recentHeading.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        recentHeading.setBackground(new RippleDrawable(ColorStateList.valueOf(0x22d5fa38),null,null));
+        decorate(recentHeading,R.drawable.ic_ui_bell,ACCENT,18);
+        latestActivity=text("",12,MUTED,false);latestActivity.setMaxLines(3);
+        latestActivity.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        latestActivity.setPadding(dp(12),0,dp(12),dp(8));recent.addView(latestActivity);
+        latestActivity.setOnClickListener(v -> showSection(3));
         undoBar=card(page,null);adjustmentMessage=text("",14,INK,true);
         adjustmentMessage.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         undoBar.addView(adjustmentMessage);addButton(undoBar,t(R.string.undo),false,this::undoWeeklyChange);
@@ -2555,6 +2590,8 @@ public final class MainActivity extends Activity {
         int mode = selectedMode >= 0 ? selectedMode : onceActive || onceStart > now ? 1
             : !manual && end > now ? 2 : 0;
         renderMode(mode);
+        long startCheckAt = prefs.getLong("startCheckAt",0);
+        boolean checkingStart = startCheckAt > 0 && now >= startCheckAt && now-startCheckAt < 3*Schedule.MINUTE;
         boolean manualStop = Planner.manuallyStopped(prefs);
         boolean stopPending = prefs.getLong("stopVehiclePending", 0) > now;
         boolean running = cycleEnd > now && !manualStop;
@@ -2601,6 +2638,7 @@ public final class MainActivity extends Activity {
                 case COOLING -> t(R.string.probably_refrigerate);
                 case UNKNOWN -> t(R.string.heating_or_cooling_unknown);
             } : "");
+        if(checkingStart) set(statusDetail,"");
         statusDetail.setVisibility(statusDetail.length() == 0 ? View.GONE : View.VISIBLE);
         boolean showWindow = !manualStop && end > now && Planner.hasConfirmedWindow(this, end);
         clocks.setVisibility(running || showWindow ? View.VISIBLE : View.GONE);
@@ -2627,12 +2665,16 @@ public final class MainActivity extends Activity {
         float remaining = showWindow && end > windowStart ? Math.max(0, Math.min(1, (float)(end-now)/(end-windowStart)))
             : running ? Math.max(0, Math.min(1, (float)(cycleEnd-now)/Schedule.INTERVAL)) : 0;
         gauge.setProgress(remaining, running || showWindow);
+        gauge.setCompact(!running && !showWindow);
+        overall.setTextSize(!running && !showWindow ? 16 : 18);
+        gaugeHint.setTextSize(28);
+        if(checkingStart) set(overall,t(R.string.cockpit_checking_battery));
         int confirmed = prefs.getInt("activeConfirmedCycles",0);
         int planned = Schedule.cycleCount(prefs.getLong("activeSession",0),prefs.getLong("activeEnd",0));
         gaugeCount.setVisibility(showWindow && planned>0 ? View.VISIBLE : View.GONE);
         set(gaugeCount,confirmed+t(R.string.of)+planned+t(R.string.cycles_confirmed));
         gaugeHint.setVisibility(running || showWindow ? View.GONE : View.VISIBLE);
-        set(gaugeHint, awaiting ? "…" : dashboardTemperature(target));
+        set(gaugeHint, awaiting || checkingStart ? "…" : dashboardTemperature(target));
         long kiaResume = KiaBackoff.until(prefs);
         boolean kiaPaused = kiaResume > now;
         long remainingCooldown = Planner.cooldownEnd(this) - now;
@@ -2654,6 +2696,7 @@ public final class MainActivity extends Activity {
         boolean actionable = displayedNext != null && (Planner.upcomingWeekly(prefs, displayedNext, now)
             || t(R.string.one_time_start).equals(Planner.startType(prefs, displayedNext)));
         changeNext.setVisibility(actionable ? View.VISIBLE : View.GONE);
+        skipNext.setVisibility(actionable ? View.VISIBLE : View.GONE);
         var forecast = displayedNext != null ? upcomingClimateDetails(displayedNext, temperature) : "";
         set(nextPreview, forecast);
         nextPreviewCard.setVisibility(forecast.isEmpty() ? View.GONE : View.VISIBLE);
@@ -2669,7 +2712,7 @@ public final class MainActivity extends Activity {
             : continuation ? (kiaPaused ? t(R.string.wait_for_the_end_of_the) : t(R.string.next_cycle_awaits_kia))
             : pausedUntil > now ? t(R.string.weekly_planning_paused) : prefs.getBoolean("enabled", false)
                 ? t(R.string.no_start_planned) : t(R.string.weekly_planning_is_turned_off));
-        String step = awaiting ? t(R.string.wait_for_confirmation_from_kia)
+        String step = checkingStart ? t(R.string.cockpit_checking_battery) : awaiting ? t(R.string.wait_for_confirmation_from_kia)
             : stopPending && !kiaPaused ? t(R.string.wait_for_stop_confirmation_from_kia)
             : stopPending ? t(R.string.stop_not_confirmed_by_kia)
             : monitoring && kiaPaused ? t(R.string.climate_control_temporarily_paused)
@@ -2678,35 +2721,44 @@ public final class MainActivity extends Activity {
             : unconfirmed ? t(R.string.kia_has_not_yet_confirmed_the)
             : !activeClimate && end <= now && now - prefs.getLong("finishedOnUnlock", 0) < 15 * Schedule.MINUTE
                 ? t(R.string.completed_after_unlocking_or_switching_on) : "";
+        if(running && !checkingStart && !awaiting && now-prefs.getLong("confirmedStart",0)>=0 && now-prefs.getLong("confirmedStart",0)<60_000)
+            step=t(R.string.cockpit_start_confirmed);
         set(liveStep, step);
         liveStep.setVisibility(step.isEmpty() ? View.GONE : View.VISIBLE);
         boolean canStop = linked && (running || external || awaiting || unconfirmed || end > now
             || prefs.getLong("stopVehiclePending", 0) > now);
-        manualButton.setVisibility(canStop && ready ? View.GONE : View.VISIBLE);
-        manualButton.setEnabled(!manual || !ready);
+        manualButton.setVisibility(mode == 0 && !(canStop && ready) ? View.VISIBLE : View.GONE);
+        manualButton.setEnabled(!checkingStart && !awaiting && (!manual || !ready));
         set(manualButton, ready ? t(R.string.start_manually) : t(R.string.to_settings));
         stopButton.setVisibility(canStop ? View.VISIBLE : View.GONE);
         stopButton.setEnabled(!KiaStartService.stopInProgress());
         set(stopButton, KiaStartService.stopInProgress() ? t(R.string.stopping_climate) : t(R.string.stop));
-        onceButton.setVisibility(ready ? View.VISIBLE : View.GONE);
+        onceButton.setVisibility(mode == 1 && ready ? View.VISIBLE : View.GONE);
+        weeklyAction.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
         onceButton.setEnabled(!onceActive);
         set(onceButton, onceActive ? t(R.string.one_time_period_is_running) : onceStart > now
             ? t(R.string.one_off) + format(onceStart, "d MMM HH:mm") : t(R.string.plan_once));
         int percentage = prefs.getInt("battery", -1);
         long measured = prefs.getLong("batteryTime", 0);
         set(battery, percentage < 0 ? t(R.string.unknown) : percentage + "%");
-        String batteryDetail = batteryBusy ? t(R.string.collect_battery) : measured > 0
+        long batteryFetchAt = prefs.getLong("batteryFetchAt",0);
+        boolean fetchingBattery = batteryBusy || (batteryFetchAt>0 && now>=batteryFetchAt && now-batteryFetchAt<3*Schedule.MINUTE);
+        boolean staleBattery = measured>0 && now-measured>60*Schedule.MINUTE;
+        String batteryDetail = fetchingBattery ? t(R.string.collect_battery) : measured > 0
             ? t(R.string.measured) + format(measured, "d MMM HH:mm") : t(R.string.no_measurement);
+        if(staleBattery && !fetchingBattery) batteryDetail += "\n"+t(R.string.cockpit_battery_stale);
         set(batteryMeasured, batteryDetail);
-        batteryTile.setEnabled(linked && !needsLink && !batteryBusy);
+        batteryMeasured.setTextColor(staleBattery && !fetchingBattery ? 0xffffb747 : MUTED);
+        batteryTile.setEnabled(linked && !needsLink && !fetchingBattery);
         batteryTile.setContentDescription(t(R.string.traction_battery_3) + (percentage < 0 ? t(R.string.unknown_2) : percentage + t(R.string.percent))
             + ", " + batteryDetail + t(R.string.refresh_battery_status));
         extendAction.setVisibility(!manualStop && showWindow && prefs.getInt("activeConfirmedCycles", 0) > 0
             ? View.VISIBLE : View.GONE);
         extensionRow.setVisibility(extendAction.getVisibility());
-        repeatAction.setVisibility(!canStop && ready && prefs.contains("previousManualMinutes") ? View.VISIBLE : View.GONE);
+        repeatAction.setVisibility(mode == 0 && !canStop && ready && prefs.contains("previousManualMinutes") ? View.VISIBLE : View.GONE);
         preflightAction.setVisibility(displayedNext == null ? View.GONE : View.VISIBLE);
-        nextPreviewCard.setVisibility(displayedNext != null || !forecast.isEmpty() ? View.VISIBLE : View.GONE);
+        nextPreviewCard.setVisibility(View.VISIBLE);
+        refreshSettingsSummaries();
         boolean showAccountDetails = accountExpanded || !linked || needsLink || !alarms;
         set(accountState, needsLink ? t(R.string.re_pairing_required) : linked
             ? t(R.string.linked) + prefs.getString("kiaModel", "e-Niro") + (showAccountDetails ? "   ▴" : "   ›")
@@ -2733,7 +2785,7 @@ public final class MainActivity extends Activity {
         if (ClimateProfiles.windshieldMode(options.heat()) == 2 && !Double.isFinite(reading.outdoor())) {
             rule += t(R.string.decision_at_start);
         }
-        return name + " · " + temperatureLabel(options.temperature()) + "\n" + rule;
+        return Math.max(0,(slot.end()-slot.session()) / Schedule.MINUTE) + " min · " + name + " · " + temperatureLabel(options.temperature()) + "\n" + rule;
     }
 
     private static LocalDate localDate(long millis) {
@@ -2822,6 +2874,10 @@ public final class MainActivity extends Activity {
         for (var entry : entries) {
             historyReloadAt = Math.min(historyReloadAt, entry.time() + Planner.HISTORY_AGE + 1);
         }
+        HistoryEntry latest=null;
+        for(var entry:entries) if(latest==null || entry.time()>latest.time()) latest=entry;
+        set(latestActivity,latest==null ? t(R.string.cockpit_no_activity)
+            : format(latest.time(),"EEE d MMM · HH:mm")+"\n"+latest.message());
         if (entries.isEmpty()) entries.add(new HistoryEntry(0, t(R.string.no_notifications_yet)));
 
         var groups = new java.util.LinkedHashMap<Long, ArrayList<HistoryEntry>>();
@@ -3024,14 +3080,25 @@ public final class MainActivity extends Activity {
             int icon = title.equals(t(R.string.notifications)) ? R.drawable.ic_ui_bell
                 : title.equals(t(R.string.standard_heating)) ? R.drawable.ic_ui_heat
                 : title.equals("Kia Connect") ? R.drawable.ic_ui_link
-                : title.equals(t(R.string.climate_profiles)) ? R.drawable.ic_ui_fan : R.drawable.ic_ui_list;
+                : title.equals(t(R.string.climate_profiles)) ? R.drawable.ic_ui_fan
+                : title.equals(t(R.string.app_language)) ? R.drawable.ic_ui_language
+                : title.equals(t(R.string.manual_operation)) ? R.drawable.ic_ui_shield
+                : title.equals(t(R.string.backup_weekly_planning)) ? R.drawable.ic_ui_backup
+                : title.equals(t(R.string.conditions_for_planned_takeoffs)) ? R.drawable.ic_ui_rules
+                : title.equals(t(R.string.cockpit_support)) ? R.drawable.ic_ui_support : R.drawable.ic_ui_list;
             decorate(heading, icon, ACCENT, 20);
+            var summaryText=text("",11,MUTED,false);
+            summaryText.setMaxLines(2);summaryText.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            summaryText.setPadding(dp(40),0,dp(12),dp(10));panel.addView(summaryText);
+            settingsSummaries.put(title,summaryText);
+            summaryText.setOnClickListener(v -> heading.performClick());
             var body = column(); body.setPadding(dp(8), dp(4), dp(8), dp(12)); body.setVisibility(View.GONE);
             panel.addView(body);
+            settingsHeadings.put(title,heading);settingsBodies.put(title,body);
             heading.setOnClickListener(view -> {
                 boolean open = body.getVisibility() != View.VISIBLE;
                 body.setVisibility(open ? View.VISIBLE : View.GONE);
-                heading.setText(title + (open ? "  ⌃" : "  ›"));
+                refreshSettingsSummaries();
             });
             divider(panel);
             return body;
@@ -3069,9 +3136,42 @@ public final class MainActivity extends Activity {
         toggle.setTextColor(INK);
     }
 
+    private void refreshSettingsSummaries() {
+        for(var entry:settingsHeadings.entrySet()) {
+            String title=entry.getKey(), summary="";
+            if(title.equals(t(R.string.climate_profiles))) summary=generalProfileName();
+            else if(title.equals(t(R.string.standard_heating))) {
+                summary=temperatureLabel(Planner.temperatureHalves(prefs))+" · "+t(R.string.windshield)
+                    +windshieldLabel(Planner.defaultHeat(prefs),prefs.getInt("windshieldThreshold",ClimateProfiles.DEFAULT_THRESHOLD));
+                if(prefs.getBoolean("heatWheel",false)) summary+=" · "+t(R.string.steering_wheel_heating);
+                if(prefs.getBoolean("heatMirrors",false)) summary+=" · "+t(R.string.mirrors_and_rear_window);
+            } else if(title.equals(t(R.string.app_language))) summary=AppLanguage.choices()[AppLanguage.selectedIndex()];
+            else if(title.equals("Kia Connect")) summary=KiaCloud.needsLink(this) ? t(R.string.re_pairing_required)
+                : KiaCloud.linked(this) ? t(R.string.linked)+prefs.getString("kiaModel","") : t(R.string.kia_connect_not_yet_linked);
+            else if(title.equals(t(R.string.notifications))) {
+                int count=0;
+                for(String key:new String[]{"notifyWindowEnd","notifyPreflight","notifyExtension","notifyStartLimit","notifyStartFailure"})
+                    if(prefs.getBoolean(key,true)) count++;
+                summary=prefs.getBoolean("quietAlerts",false) ? t(R.string.silent_notification_mode) : count+"/5 · "+t(R.string.notifications);
+            } else if(title.equals(t(R.string.conditions_for_planned_takeoffs))) {
+                int minimum=prefs.getInt("minimumUnpluggedBattery",0);
+                summary=t(R.string.traction_battery)+" · "+(minimum>0 ? "> "+minimum+"%" : t(R.string.off));
+                if(prefs.getBoolean("skipMild",false)) summary+=" · "+prefs.getInt("mildMin",18)+"–"+prefs.getInt("mildMax",22)+" °C";
+            } else if(title.equals(t(R.string.manual_operation))) summary=t(R.string.biometric_confirmation)+" · "+t(prefs.getBoolean("requireBiometric",false)?R.string.on:R.string.off);
+            boolean expanded=settingsBodies.get(title).getVisibility()==View.VISIBLE;
+            String top=title+(expanded?"  ⌃":"  ›");
+            set(entry.getValue(),top);
+            var detail=settingsSummaries.get(title);
+            set(detail,summary);detail.setVisibility(summary.isEmpty()?View.GONE:View.VISIBLE);
+            entry.getValue().setMinHeight(dp(summary.isEmpty()?56:44));
+            entry.getValue().setMinimumHeight(dp(summary.isEmpty()?56:44));
+        }
+    }
+
     private void selectMode(int mode) {
         selectedMode = mode;
         renderMode(mode);
+        if(manualButton!=null && historyAdapter!=null) refresh();
     }
 
     private void renderMode(int mode) {

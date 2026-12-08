@@ -13,4 +13,11 @@
     <string name="cockpit_preferences">Einstellungen</string>
     <string name="cockpit_connection">Verbindung &amp; App</string>
     <string name="battery_check_unavailable">Klimastart blockiert: kein aktueller Akku- und Steckerstatus von Kia.</string>
+    <string name="cockpit_checking_battery">Akku vor dem Start prüfen…</string>
+    <string name="cockpit_start_confirmed">Kia hat den Klimastart bestätigt</string>
+    <string name="cockpit_battery_stale">Älterer Messwert · zum Aktualisieren tippen</string>
+    <string name="cockpit_latest_activity">Letzte Aktivität</string>
+    <string name="cockpit_no_activity">Noch keine Aktivität</string>
+    <string name="cockpit_open_planning">Wochenplan öffnen</string>
+    <string name="cockpit_skip_next">Diesen Start überspringen</string>
 </resources>

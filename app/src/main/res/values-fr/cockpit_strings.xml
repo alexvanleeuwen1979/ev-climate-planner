@@ -13,4 +13,11 @@
     <string name="cockpit_preferences">Préférences</string>
     <string name="cockpit_connection">Connexion et application</string>
     <string name="battery_check_unavailable">Démarrage bloqué : état récent de la batterie et du branchement indisponible chez Kia.</string>
+    <string name="cockpit_checking_battery">Vérification de la batterie avant démarrage…</string>
+    <string name="cockpit_start_confirmed">Kia a confirmé le démarrage</string>
+    <string name="cockpit_battery_stale">Mesure ancienne · toucher pour actualiser</string>
+    <string name="cockpit_latest_activity">Dernière activité</string>
+    <string name="cockpit_no_activity">Aucune activité</string>
+    <string name="cockpit_open_planning">Ouvrir le programme hebdomadaire</string>
+    <string name="cockpit_skip_next">Ignorer ce démarrage</string>
 </resources>

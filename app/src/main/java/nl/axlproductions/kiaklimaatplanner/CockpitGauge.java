@@ -22,6 +22,7 @@ final class CockpitGauge extends FrameLayout {
     private float radius, centerX, centerY;
     private float fraction;
     private boolean active;
+    private boolean compact;
 
     CockpitGauge(Context context) {
         super(context);
@@ -30,6 +31,11 @@ final class CockpitGauge extends FrameLayout {
         setClipToPadding(false);
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         setMinimumHeight(dp(260));
+    }
+
+    void setCompact(boolean compact) {
+        if(this.compact==compact) return;
+        this.compact=compact;requestLayout();
     }
 
     /** Remaining fraction of the confirmed session, from zero to one. */
@@ -53,11 +59,17 @@ final class CockpitGauge extends FrameLayout {
         int width = MeasureSpec.getSize(widthSpec);
         int height = MeasureSpec.getSize(heightSpec);
         if (MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED) width = dp(340);
-        int size = width;
+        int compactSize=getResources().getConfiguration().fontScale>=1.35f ? 270 : 230;
+        int size = compact ? Math.min(width,dp(compactSize)) : width;
         if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED && height > 0) {
             size = Math.min(size, height);
         }
-        super.onMeasure(MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY),
+        for(int i=0;i<getChildCount();i++) {
+            var child=getChildAt(i);var params=child.getLayoutParams();
+            int contentWidth=Math.round(size*(compact ? .74f : .69f));
+            if(params.width!=contentWidth) {params.width=contentWidth;child.setLayoutParams(params);}
+        }
+        super.onMeasure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY));
     }
 

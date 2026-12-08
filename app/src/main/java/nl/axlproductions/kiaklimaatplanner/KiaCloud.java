@@ -52,9 +52,11 @@ final class KiaCloud {
         boolean paused = KiaBackoff.paused(context);
         if (needsLink(context) || (paused && !manual)) return;
         long submittedAt = 0;
+        long checkingAt = System.currentTimeMillis();
         boolean accepted = false;
         try {
             if (slot != null && !Planner.stillCurrent(context, slot)) return;
+            Planner.prefs(context).edit().putLong("startCheckAt", checkingAt).apply();
             PyObject api = module(context);
             PyObject prepared = api.callAttr("prepare_start", KiaSessionStore.read(context));
             KiaSessionStore.save(context, prepared.asList().get(2).toString());
@@ -131,6 +133,7 @@ final class KiaCloud {
             if (slot != null && !Planner.stillCurrent(context, slot)) return;
             submittedAt = System.currentTimeMillis();
             if (!Planner.reserveStart(context, submittedAt, duration, slot, manual)) return;
+            Planner.prefs(context).edit().remove("startCheckAt").apply();
             double temperature = options.temperature() / 2.0;
             PyObject action = api.callAttr("start", prepared, temperature, duration,
                     (heating & Planner.HEAT_WHEEL) != 0, (heating & Planner.HEAT_MIRRORS) != 0,
@@ -179,6 +182,9 @@ final class KiaCloud {
             startProblem(context, slot, submittedAt, problem(error),
                 authenticationError(error) || error instanceof java.security.GeneralSecurityException
                     ? StartLedger.Cause.AUTH : StartLedger.Cause.NETWORK);
+        } finally {
+            var state = Planner.prefs(context);
+            if (state.getLong("startCheckAt", 0) == checkingAt) state.edit().remove("startCheckAt").apply();
         }
     }
 
@@ -523,6 +529,8 @@ final class KiaCloud {
 
     private static void readBattery(Context context, boolean force, boolean hourly) {
         if (!linked(context) || needsLink(context) || KiaBackoff.paused(context)) return;
+        long fetchingAt = System.currentTimeMillis();
+        Planner.prefs(context).edit().putLong("batteryFetchAt", fetchingAt).apply();
         try {
             var api = module(context);
             var prepared = api.callAttr("prepare_start", KiaSessionStore.read(context));
@@ -561,6 +569,9 @@ final class KiaCloud {
             if (hourly) return;
             Planner.note(context, t(R.string.failed_to_get_battery_percentage_the));
             if (force) Planner.note(context, t(R.string.climate_control_refresh_failed) + diagnostic(error) + ").");
+        } finally {
+            var state = Planner.prefs(context);
+            if (state.getLong("batteryFetchAt", 0) == fetchingAt) state.edit().remove("batteryFetchAt").apply();
         }
     }
 

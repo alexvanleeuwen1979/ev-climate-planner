@@ -30,7 +30,7 @@ public final class RuntimeCheck extends Instrumentation {
                 results.putString("stream", "\nBattery guard and manual refresh regression checks passed.\n");
             } else if ("cockpit-ui".equals(phase)) {
                 CockpitUiCheck.run(this, context);
-                results.putString("stream", "\nCockpit UI: active/idle controls, day selection, edit/delete cancellation, settings accordions and seven synthetic-data screenshots captured.\n");
+                results.putString("stream", "\nCockpit UI: active/idle controls, day selection, edit/delete cancellation, settings accordions and nine synthetic-data screenshots captured.\n");
             } else if ("release-improvements".equals(phase)) {
                 SupportToolsCheck.run(context);
                 StatusDetailsCheck.run(context);

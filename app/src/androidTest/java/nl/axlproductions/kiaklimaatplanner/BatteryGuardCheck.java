@@ -33,6 +33,27 @@ final class BatteryGuardCheck {
                 kia_mobile.start = lambda *a: calls.append('start') or 'mock-action'
                 kia_mobile.result = lambda *a: 'FAILED'
                 """, scope);
+            prefs.edit().clear().putString("kiaModel", "Test").putInt("minimumUnpluggedBattery", 25)
+                .putBoolean("notifyStartFailure", false).commit();
+            KiaSessionStore.save(context, "test-only");
+            py.callAttr("exec", """
+                from threading import Event
+                entered, release = Event(), Event()
+                def slow_battery(*args):
+                    entered.set()
+                    assert release.wait(10)
+                    raise RuntimeError('No internet')
+                kia_mobile.battery = slow_battery
+                """, scope);
+            var inFlight = KiaCloud.WORKER.submit(() -> KiaCloud.start(context, null, true));
+            try {
+                if (!scope.callAttr("__getitem__", "entered").callAttr("wait", 5).toBoolean()
+                        || prefs.getLong("startCheckAt", 0) <= 0 || Planner.cycleEnd(context) != 0)
+                    throw new AssertionError("Battery-check stage must be visible without starting a timer");
+            } finally { scope.callAttr("__getitem__", "release").callAttr("set"); }
+            inFlight.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            if (prefs.contains("startCheckAt")) throw new AssertionError("Failed check left progress active");
+            py.callAttr("exec", "kia_mobile.battery = battery", scope);
             for (String scenario : new String[]{"low", "equal", "stale", "missing", "network", "safe"}) {
                 prefs.edit().clear().putString("kiaModel", "Test").putInt("minimumUnpluggedBattery", 25)
                     .putBoolean("notifyStartFailure", false).commit();
@@ -48,7 +69,7 @@ final class BatteryGuardCheck {
                 KiaCloud.start(context, null, true);
                 String calls = scope.callAttr("__getitem__", "calls").toString();
                 String expected = scenario.equals("safe") ? "['force', 'start']" : "['force']";
-                if (!calls.equals(expected) || Planner.cycleEnd(context) != 0)
+                if (!calls.equals(expected) || Planner.cycleEnd(context) != 0 || prefs.contains("startCheckAt"))
                     throw new AssertionError(scenario + ": " + calls);
             }
             long now = System.currentTimeMillis();
@@ -61,6 +82,7 @@ final class BatteryGuardCheck {
             py.callAttr("exec", "calls.clear(); fail=False; value=40; stale=False", scope);
             KiaCloud.refreshDashboard(context, false);
             KiaCloud.refreshDashboard(context, true);
+            if (prefs.contains("batteryFetchAt")) throw new AssertionError("Refresh progress did not finish");
             if (!scope.callAttr("__getitem__", "calls").toString().equals("['cached', 'force']"))
                 throw new AssertionError("Cached read blocked forced refresh");
             long sent = prefs.getLong("lastManualKiaRequest", 0);

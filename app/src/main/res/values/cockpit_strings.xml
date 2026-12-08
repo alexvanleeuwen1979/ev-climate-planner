@@ -13,4 +13,11 @@
     <string name="cockpit_preferences">Preferences</string>
     <string name="cockpit_connection">Connection &amp; app</string>
     <string name="battery_check_unavailable">Climate start blocked: no recent battery and plug status from Kia.</string>
+    <string name="cockpit_checking_battery">Checking battery before start…</string>
+    <string name="cockpit_start_confirmed">Kia confirmed climate start</string>
+    <string name="cockpit_battery_stale">Older measurement · tap to refresh</string>
+    <string name="cockpit_latest_activity">Latest activity</string>
+    <string name="cockpit_no_activity">No activity yet</string>
+    <string name="cockpit_open_planning">Open weekly schedule</string>
+    <string name="cockpit_skip_next">Skip this start</string>
 </resources>

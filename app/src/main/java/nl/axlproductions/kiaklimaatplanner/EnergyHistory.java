@@ -118,9 +118,13 @@ final class EnergyHistory extends SQLiteOpenHelper {
     }
 
     List<Point> batteryChart(LocalDate day, ZoneId zone) {
+        return batteryChart(day, day.plusDays(1), zone);
+    }
+
+    List<Point> batteryChart(LocalDate first, LocalDate until, ZoneId zone) {
         var points = new ArrayList<Point>();
-        long start = day.atStartOfDay(zone).toInstant().toEpochMilli();
-        long end = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+        long start = first.atStartOfDay(zone).toInstant().toEpochMilli();
+        long end = until.atStartOfDay(zone).toInstant().toEpochMilli();
         try (var cursor = getReadableDatabase().rawQuery(
                 "SELECT time, percentage FROM battery WHERE time >= ? AND time < ? ORDER BY time",
                 new String[]{Long.toString(start), Long.toString(end)})) {

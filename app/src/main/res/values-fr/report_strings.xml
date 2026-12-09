@@ -22,4 +22,5 @@
     <string name="report_estimated">Énergie et durée estimées ; pas de télémétrie continue</string>
     <string name="report_method">Comment est-ce calculé ?</string>
     <string name="report_chart_legend">Énergie climatique estimée par jour. Orange = aujourd’hui (incomplet). Trait = aucun cycle enregistré. Les jours futurs restent vides.</string>
+    <string name="report_no_battery_period">Aucune mesure de batterie Kia enregistrée sur cette période.</string>
 </resources>

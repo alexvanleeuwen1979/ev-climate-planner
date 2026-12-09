@@ -14,13 +14,19 @@ final class EnergyChart extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final List<EnergyHistory.Point> points;
     private final LocalDate date;
+    private final LocalDate endDate;
     private final ZoneId zone;
     private final int accent;
     private final boolean battery;
     private final float maximum;
 
     EnergyChart(Context context, List<EnergyHistory.Point> points, LocalDate date, ZoneId zone, boolean battery) {
+        this(context, points, date, date.plusDays(1), zone, battery);
+    }
+
+    EnergyChart(Context context, List<EnergyHistory.Point> points, LocalDate date, LocalDate endDate, ZoneId zone, boolean battery) {
         super(context);
+        this.endDate = endDate;
         this.points = points;
         this.date = date;
         this.zone = zone;
@@ -48,16 +54,26 @@ final class EnergyChart extends View {
             }
         }
         long from = date.atStartOfDay(zone).toInstant().toEpochMilli();
-        long until = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
-        for (int hour : new int[]{0, 6, 12, 18, 24}) {
-            long time = hour == 24 ? until : date.atTime(hour, 0).atZone(zone).toInstant().toEpochMilli();
-            float x = x(time, from, until, left, right);
-            paint.setColor(0x3078a2af);
-            canvas.drawLine(x, top, x, bottom, paint);
+        long until = endDate.atStartOfDay(zone).toInstant().toEpochMilli();
+        long count = java.time.temporal.ChronoUnit.DAYS.between(date, endDate);
+        int ticks = count == 1 ? 5 : count <= 7 ? (int) count : 5;
+        for (int tick = 0; tick < ticks; tick++) {
+            long time;
+            String label;
+            if(count == 1) {
+                int hour=tick*6;
+                time=hour==24?until:date.atTime(hour,0).atZone(zone).toInstant().toEpochMilli();
+                label=String.format(Locale.ROOT,"%02d",hour);
+            } else {
+                long offset=count<=7?tick:Math.round(tick*(count-1d)/(ticks-1));
+                var day=date.plusDays(offset);
+                time=day.atStartOfDay(zone).toInstant().toEpochMilli();
+                label=day.format(java.time.format.DateTimeFormatter.ofPattern(count<=7?"EE":"d",AppLanguage.locale()));
+            }
+            float x=x(time,from,until,left,right);
+            paint.setColor(0x3078a2af);canvas.drawLine(x,top,x,bottom,paint);
             paint.setColor(0xffc9dee2);
-            String label = String.format(Locale.ROOT, "%02d", hour);
-            canvas.drawText(label, Math.min(right - paint.measureText(label), x - paint.measureText(label) / 2),
-                bottom + dp(19), paint);
+            canvas.drawText(label,Math.max(left,Math.min(right-paint.measureText(label),x-paint.measureText(label)/2)),bottom+dp(19),paint);
         }
 
         var path = new Path();

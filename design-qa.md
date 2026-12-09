@@ -43,3 +43,7 @@ Replaced the small text-only monthly summary with the shared day/week/month repo
 ## 0.6.5 period charts
 
 Reviewed weekly and monthly vertical bar charts in native emulator screenshots. Zero-based kWh scale, localized weekday/date ticks, amber current day, missing-record dashes and blank future days are distinct. Exact labelled day buttons remain available below the Canvas chart for accessibility. Report fixture and build/lint passed.
+
+## 0.6.6 battery periods
+
+Reviewed week/month battery plots with actual timestamp positioning and separate percentage axes. First/last sample times and sample counts are visible. Missing periods and isolated points remain visible without invented values. Range boundary tests verify start-inclusive/end-exclusive reads; the daily chart still uses hours. Public screenshots use synthetic data only.

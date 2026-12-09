@@ -12,17 +12,17 @@ Open the downloaded APK on Android 8.0 or later. Each version remains available 
 
 An independent Android app for scheduling remote cabin climate on compatible European Kia vehicles. Live vehicle testing so far has been on a European Kia e-Niro. The app can link other Kia models exposed by the European Kia Connect service and lets you choose a vehicle if your account contains more than one. It controls one selected vehicle at a time. Model, model year, trim, country and Kia Connect capabilities can affect what works. This project is unaffiliated with Kia. Choose Dutch, English, German, French or Spanish in Settings. The app follows a supported phone language initially and otherwise uses English.
 
-## Latest release — 0.6.5 · Usage and results
+## Latest release — 0.6.6 · Usage and results
 
-Week and month now start with a daily bar chart, with a kWh axis, calendar labels and an amber marker for today. Insights shows day/week/month totals, daily usage bars and drill-down into battery measurements and recorded climate cycles. The report distinguishes estimated energy from measured battery levels, marks incomplete periods and missing records, and explains calibration. Monthly energy uses persistent daily history. The Cockpit controls, pre-start battery guard, Kia confirmation, heating and watch behavior remain in place.
+Week and month also show the actual battery-percentage history, separate from estimated energy. Missing measurements stay visible as gaps. Week and month start with a daily bar chart, with a kWh axis, calendar labels and an amber marker for today. Insights shows day/week/month totals, daily usage bars and drill-down into battery measurements and recorded climate cycles. The report distinguishes estimated energy from measured battery levels, marks incomplete periods and missing records, and explains calibration. Monthly energy uses persistent daily history. The Cockpit controls, pre-start battery guard, Kia confirmation, heating and watch behavior remain in place.
 
-[Download 0.6.5 and read the changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.5). Reports add no Kia polling. Energy is estimated rather than measured by a vehicle energy meter.
+[Download 0.6.6 and read the changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.6). Reports add no Kia polling. Energy is estimated rather than measured by a vehicle energy meter.
 
 The GitHub APK uses the public release signing certificate. An earlier developer/debug installation may require exporting the planning, uninstalling that build, and signing in again after installing this release. Existing public 0.5.8 and 0.5.9 installations can update with the same release certificate.
 
 ## Screenshots
 
-Actual native app captures from version 0.6.3 (Cockpit) and 0.6.4–0.6.5 (reports), using synthetic demonstration data on an emulator. These are not live vehicle readings. Open any image for the full-size view.
+Actual native app captures from version 0.6.3 (Cockpit) and 0.6.4–0.6.6 (reports), using synthetic demonstration data on an emulator. These are not live vehicle readings. Open any image for the full-size view.
 
 <a href="docs/screenshots/dashboard-active.png"><img src="docs/screenshots/dashboard-active.png" alt="Dashboard with climate running and two countdowns" width="180"></a>
 <a href="docs/screenshots/dashboard-idle.png"><img src="docs/screenshots/dashboard-idle.png" alt="Dashboard with climate off and the next scheduled start" width="180"></a>
@@ -35,6 +35,9 @@ Actual native app captures from version 0.6.3 (Cockpit) and 0.6.4–0.6.5 (repor
 <a href="docs/screenshots/report-day.png"><img src="docs/screenshots/report-day.png" alt="Daily recorded climate usage and battery readings" width="180"></a>
 <a href="docs/screenshots/report-week.png"><img src="docs/screenshots/report-week.png" alt="Weekly estimated energy and daily bars" width="180"></a>
 <a href="docs/screenshots/report-month.png"><img src="docs/screenshots/report-month.png" alt="Monthly usage report" width="180"></a>
+
+<a href="docs/screenshots/battery-week.png"><img src="docs/screenshots/battery-week.png" alt="Weekly battery measurements" width="180"></a>
+<a href="docs/screenshots/battery-month.png"><img src="docs/screenshots/battery-month.png" alt="Monthly battery measurements" width="180"></a>
 
 ## Features
 

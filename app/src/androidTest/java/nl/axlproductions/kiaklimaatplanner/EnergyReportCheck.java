@@ -39,6 +39,11 @@ final class EnergyReportCheck {
             }
         }
         for(int h:new int[]{7,8,9,16,17,18})store.battery(midnight+h*ClimateEnergy.HOUR,h<10?76-(h-7)*2:88-(h-16),now);
+        store.battery(midnight-ClimateEnergy.HOUR,81,now);
+        store.battery(midnight+24*ClimateEnergy.HOUR,91,now);
+        if(store.batteryChart(anchor,anchor.plusDays(1),zone).size()!=6)throw new AssertionError("Battery date boundary");
+        if(store.batteryChart(anchor.minusDays(1),anchor.plusDays(2),zone).size()!=8)throw new AssertionError("Battery range lost points");
+        if(!store.batteryChart(anchor.minusDays(10),anchor.minusDays(9),zone).isEmpty())throw new AssertionError("Missing battery data fabricated");
         var total=EnergyReport.totals(store.days(anchor,anchor.plusDays(1)));
         if(Math.abs(total.energy()-.76)>.0001||total.duration()!=30*Schedule.MINUTE||total.days()!=1)throw new AssertionError("Totals wrong");
         if(EnergyReport.totals(store.days(anchor.minusDays(2),anchor.minusDays(1))).duration()!=0)throw new AssertionError("Empty day fabricated");
@@ -60,6 +65,16 @@ final class EnergyReportCheck {
                 test.waitForIdleSync();SystemClock.sleep(1200);
                 try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"report-"+period+".png"))) {
                     var bitmap=test.getUiAutomation().takeScreenshot();bitmap.compress(Bitmap.CompressFormat.PNG,100,out);bitmap.recycle();
+                }
+                if(period>0) {
+                    var metrics=context.getResources().getDisplayMetrics();
+                    try(var command=test.getUiAutomation().executeShellCommand("input swipe "+metrics.widthPixels/2+" "+(metrics.heightPixels*4/5)+" "+metrics.widthPixels/2+" "+metrics.heightPixels/3+" 500")) {
+                        try(var input=new java.io.FileInputStream(command.getFileDescriptor())) {input.readAllBytes();}
+                    }
+                    SystemClock.sleep(650);
+                    try(var out=new FileOutputStream(new File(context.getExternalFilesDir(null),"report-battery-"+period+".png"))) {
+                        var bitmap=test.getUiAutomation().takeScreenshot();bitmap.compress(Bitmap.CompressFormat.PNG,100,out);bitmap.recycle();
+                    }
                 }
                 test.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             }

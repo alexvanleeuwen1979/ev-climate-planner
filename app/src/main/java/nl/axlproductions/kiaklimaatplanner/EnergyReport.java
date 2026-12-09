@@ -49,6 +49,19 @@ final class EnergyReport {
             label(chart,t(R.string.report_daily),18,INK,true);
             chart.addView(new PeriodEnergyChart(activity,days,today),new LinearLayout.LayoutParams(-1,dp(activity,220)));
             label(chart,t(R.string.report_chart_legend),12,MUTED,false);
+            var samples=history.batteryChart(first,end,zone);
+            var batteryPeriod=card(page);
+            label(batteryPeriod,t(R.string.traction_battery_2),18,INK,true);
+            if(samples.isEmpty()) label(batteryPeriod,t(R.string.report_no_battery_period),14,MUTED,false);
+            else {
+                var initial=samples.get(0);var last=samples.get(samples.size()-1);
+                var stamp=DateTimeFormatter.ofPattern("d MMM HH:mm",AppLanguage.locale());
+                label(batteryPeriod,EnergyChart.format(initial.value())+"% · "+Instant.ofEpochMilli(initial.time()).atZone(zone).format(stamp)
+                    +(samples.size()>1 ? " → "+EnergyChart.format(last.value())+"% · "+Instant.ofEpochMilli(last.time()).atZone(zone).format(stamp) : ""),15,INK,true);
+                label(batteryPeriod,t(R.string.report_measurements)+": "+samples.size(),13,MUTED,false);
+                batteryPeriod.addView(new EnergyChart(activity,samples,first,end,zone,true),new LinearLayout.LayoutParams(-1,dp(activity,200)));
+            }
+            label(batteryPeriod,t(R.string.report_battery_note),13,MUTED,false);
         }
         var summary=card(page);
         label(summary,total.duration()==0 ? "—" : EnergyChart.format(total.energy())+" kWh",30,LIME,true);

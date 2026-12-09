@@ -22,4 +22,5 @@
     <string name="report_estimated">Geschat verbruik en duur; geen continue voertuigmeting</string>
     <string name="report_method">Hoe is dit berekend?</string>
     <string name="report_chart_legend">Geschat klimaatverbruik per dag. Oranje = vandaag (onvolledig). Streep = geen geregistreerde cyclussen. Toekomstige dagen blijven leeg.</string>
+    <string name="report_no_battery_period">Geen Kia-accumetingen geregistreerd in deze periode.</string>
 </resources>

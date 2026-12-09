@@ -22,4 +22,5 @@
     <string name="report_estimated">Estimated energy and duration; not continuous vehicle telemetry</string>
     <string name="report_method">How is this calculated?</string>
     <string name="report_chart_legend">Estimated climate energy per day. Amber = today (incomplete). Dash = no recorded cycles. Future days are blank.</string>
+    <string name="report_no_battery_period">No Kia battery readings recorded in this period.</string>
 </resources>

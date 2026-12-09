@@ -22,4 +22,5 @@
     <string name="report_estimated">Energía y duración estimadas; no es telemetría continua</string>
     <string name="report_method">¿Cómo se calcula?</string>
     <string name="report_chart_legend">Energía climática estimada por día. Naranja = hoy (incompleto). Guion = sin ciclos registrados. Los días futuros quedan vacíos.</string>
+    <string name="report_no_battery_period">No hay mediciones de batería Kia registradas en este periodo.</string>
 </resources>

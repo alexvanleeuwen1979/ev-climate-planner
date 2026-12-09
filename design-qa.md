@@ -39,3 +39,7 @@ Reviewed compact idle, active countdown, checking/waiting stages and settings su
 ## 0.6.4 reporting review
 
 Replaced the small text-only monthly summary with the shared day/week/month report. Reviewed real Samsung readings privately and synthetic emulator captures publicly. Day selection from a weekly bar, scrolling, period navigation and large-text layouts were checked. Calculation notes are collapsed so charts appear earlier. Diagnostics are collapsed on Insights, with current period totals at the top. Missing records are distinct from zero energy, battery gaps over two hours are unconnected, and current periods are labelled incomplete. Focused arithmetic tests verify midnight allocation and deduplication. No user device screenshots are published.
+
+## 0.6.5 period charts
+
+Reviewed weekly and monthly vertical bar charts in native emulator screenshots. Zero-based kWh scale, localized weekday/date ticks, amber current day, missing-record dashes and blank future days are distinct. Exact labelled day buttons remain available below the Canvas chart for accessibility. Report fixture and build/lint passed.

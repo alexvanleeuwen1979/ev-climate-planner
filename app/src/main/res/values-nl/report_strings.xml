@@ -21,4 +21,5 @@
     <string name="report_cycle_details">Geregistreerde cyclussen</string>
     <string name="report_estimated">Geschat verbruik en duur; geen continue voertuigmeting</string>
     <string name="report_method">Hoe is dit berekend?</string>
+    <string name="report_chart_legend">Geschat klimaatverbruik per dag. Oranje = vandaag (onvolledig). Streep = geen geregistreerde cyclussen. Toekomstige dagen blijven leeg.</string>
 </resources>

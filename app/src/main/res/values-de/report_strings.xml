@@ -21,4 +21,5 @@
     <string name="report_cycle_details">Erfasste Zyklen</string>
     <string name="report_estimated">Geschätzte Energie und Dauer; keine kontinuierliche Telemetrie</string>
     <string name="report_method">Wie wird das berechnet?</string>
+    <string name="report_chart_legend">Geschätzte Klimaenergie pro Tag. Orange = heute (unvollständig). Strich = keine erfassten Zyklen. Künftige Tage bleiben leer.</string>
 </resources>

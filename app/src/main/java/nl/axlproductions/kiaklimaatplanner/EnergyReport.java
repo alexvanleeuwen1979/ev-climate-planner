@@ -44,6 +44,12 @@ final class EnergyReport {
         String range=period==0 ? date(first,"EEEE d MMMM yyyy") : date(first,"d MMM yyyy")+" – "+date(end.minusDays(1),"d MMM yyyy");
         label(page,range,20,INK,true);
         label(page,t(!today.isBefore(first)&&today.isBefore(end)? R.string.report_partial:R.string.report_recorded),12,MUTED,false);
+        if(period!=0) {
+            var chart=card(page);
+            label(chart,t(R.string.report_daily),18,INK,true);
+            chart.addView(new PeriodEnergyChart(activity,days,today),new LinearLayout.LayoutParams(-1,dp(activity,220)));
+            label(chart,t(R.string.report_chart_legend),12,MUTED,false);
+        }
         var summary=card(page);
         label(summary,total.duration()==0 ? "—" : EnergyChart.format(total.energy())+" kWh",30,LIME,true);
         label(summary,t(R.string.estimated_climate_consumption),14,INK,false);

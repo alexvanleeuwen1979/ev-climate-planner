@@ -17,6 +17,52 @@ final class EnergyHistory extends SQLiteOpenHelper {
     record Point(long time, double value) {}
     record Day(LocalDate date, double energy, long duration) {}
     record Cycle(long start, long end, double energy, long duration) {}
+    record Session(long id, long plannedStart, long plannedEnd, long firstConfirmed, long lastEnd,
+                   double energy, long duration, int cycles, int confirmations, String outcome,
+                   String reason, JSONObject context, boolean legacy) {}
+    record Quality(int recordedCycles, int learnedCycles, int provisionalCycles, int unknownCycles) {}
+    record Totals(double energy, long duration, int cycles, int activeDays) {}
+
+    Totals totals(long from, long until) {
+        until = Math.min(until, System.currentTimeMillis());
+        if (from >= until) return new Totals(0, 0, 0, 0);
+        double energy = 0;
+        long duration = 0;
+        var cycles = new java.util.HashSet<Long>();
+        var days = new java.util.HashSet<String>();
+        try (var rows = getReadableDatabase().rawQuery(
+                "SELECT cycle,day,begin,end,energy,duration FROM cycle_day WHERE begin<? AND end>?",
+                new String[]{Long.toString(until), Long.toString(from)})) {
+            while (rows.moveToNext()) {
+                long begin = rows.getLong(2), end = rows.getLong(3);
+                long intersection = Math.min(end, until) - Math.max(begin, from);
+                if (intersection <= 0 || end <= begin) continue;
+                energy += rows.getDouble(4) * intersection / (end - begin);
+                duration += Math.round(rows.getLong(5) * (double) intersection / (end - begin));
+                cycles.add(rows.getLong(0)); days.add(rows.getString(1));
+            }
+        }
+        return new Totals(energy, duration, cycles.size(), days.size());
+    }
+
+
+    List<Session> sessions(LocalDate first, LocalDate end) {
+        return ReportSessions.list(this, first, end, ZoneId.systemDefault());
+    }
+
+    Quality quality(LocalDate first, LocalDate end) {
+        int total = 0, learned = 0, provisional = 0;
+        try (var rows = getReadableDatabase().rawQuery(
+                "SELECT DISTINCT d.cycle, m.context FROM cycle_day d LEFT JOIN cycle_meta m ON m.cycle=d.cycle WHERE d.day>=? AND d.day<?",
+                new String[]{first.toString(), end.toString()})) {
+            while (rows.moveToNext()) {
+                total++;
+                JSONObject data = ReportSessions.json(rows.getString(1));
+                if (data.has("learned")) { if (data.optBoolean("learned")) learned++; else provisional++; }
+            }
+        }
+        return new Quality(total, learned, provisional, total - learned - provisional);
+    }
 
     List<Cycle> cycles(LocalDate first, LocalDate end) {
         var result = new ArrayList<Cycle>();
@@ -29,7 +75,7 @@ final class EnergyHistory extends SQLiteOpenHelper {
     }
 
     private EnergyHistory(Context context) {
-        super(context, "climate_history.db", null, 1);
+        super(context, "climate_history.db", null, 2);
     }
 
     static synchronized EnergyHistory open(Context context) {
@@ -42,13 +88,18 @@ final class EnergyHistory extends SQLiteOpenHelper {
         database.execSQL("CREATE TABLE cycle_day (cycle INTEGER NOT NULL, day TEXT NOT NULL, begin INTEGER NOT NULL, "
             + "end INTEGER NOT NULL, energy REAL NOT NULL, duration INTEGER NOT NULL, PRIMARY KEY(cycle, day))");
         database.execSQL("CREATE INDEX cycle_day_date ON cycle_day(day, begin)");
+        ReportSessions.create(database);
     }
 
-    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {}
+    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) ReportSessions.create(db);
+    }
 
     static void captureBattery(Context context, JSONObject reading) {
         try {
-            open(context).battery(reading.optLong("time"), reading.optDouble("percentage"), System.currentTimeMillis());
+            var store = open(context);
+            store.battery(reading.optLong("time"), reading.optDouble("percentage"), System.currentTimeMillis());
+            ReportSessions.batteryContext(store.getWritableDatabase(), reading);
         } catch (android.database.sqlite.SQLiteException ignored) {
             // History is independent of reading the vehicle status.
         }
@@ -79,9 +130,13 @@ final class EnergyHistory extends SQLiteOpenHelper {
         var database = getWritableDatabase();
         database.beginTransaction();
         try {
+            ReportSessions.cycleContext(database, data);
             try (var known = database.rawQuery("SELECT 1 FROM cycle_day WHERE cycle = ? LIMIT 1",
                     new String[]{Long.toString(start)})) {
-                if (known.moveToFirst()) return;
+                if (known.moveToFirst()) {
+                    database.setTransactionSuccessful();
+                    return;
+                }
             }
             long end = start + duration;
             for (long cursor = start; cursor < end;) {
@@ -107,14 +162,14 @@ final class EnergyHistory extends SQLiteOpenHelper {
     void inherit(Context context) {
         var prefs = Planner.prefs(context);
         battery(prefs.getLong("batteryTime", 0), prefs.getInt("battery", -1), System.currentTimeMillis());
-        if (prefs.getBoolean("energyHistoryImported", false)) return;
+        if (prefs.getBoolean("energyHistoryImported", false) && prefs.getBoolean("energyContextImportedV2", false)) return;
         var records = ClimateEnergy.log(context);
         var zone = ZoneId.systemDefault();
         for (int index = 0; index < records.length(); index++) {
             var current = records.optJSONObject(index);
             if (current != null) cycle(current, zone);
         }
-        prefs.edit().putBoolean("energyHistoryImported", true).apply();
+        prefs.edit().putBoolean("energyHistoryImported", true).putBoolean("energyContextImportedV2", true).apply();
     }
 
     List<Point> batteryChart(LocalDate day, ZoneId zone) {

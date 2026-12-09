@@ -2,7 +2,7 @@
 <resources>
     <string name="report_title">Gebruik en resultaten</string>
     <string name="report_intro">Bekijk geregistreerde klimaattijd, geschat verbruik, accumetingen en startresultaten.</string>
-    <string name="report_partial">Lopende periode · nog niet compleet. Vorige totalen betreffen een volledige periode.</string>
+    <string name="report_partial">Huidige periode · nog bezig</string>
     <string name="report_recorded">Alleen geregistreerde gegevens</string>
     <string name="report_cycles">geregistreerde cyclussen</string>
     <string name="report_active_days">actieve dagen</string>
@@ -21,6 +21,45 @@
     <string name="report_cycle_details">Geregistreerde cyclussen</string>
     <string name="report_estimated">Geschat verbruik en duur; geen continue voertuigmeting</string>
     <string name="report_method">Hoe is dit berekend?</string>
-    <string name="report_chart_legend">Geschat klimaatverbruik per dag. Oranje = vandaag (onvolledig). Streep = geen geregistreerde cyclussen. Toekomstige dagen blijven leeg.</string>
+    <string name="report_chart_legend">Geschatte energie · oranje: vandaag · streep: geen registraties.</string>
     <string name="report_no_battery_period">Geen Kia-accumetingen geregistreerd in deze periode.</string>
+    <string name="report_energy_short">Geschatte energie</string>
+    <string name="report_runtime">Geregistreerde tijd</string>
+    <string name="report_sessions">Bekende gestarte sessies</string>
+    <string name="report_quality_none">Geen energieregistraties</string>
+    <string name="report_quality_mixed">Schatting · historische methode deels onbekend</string>
+    <string name="report_quality_provisional">Schatting · bevat voorlopige vermogenswaarden</string>
+    <string name="report_quality_learned">Schatting · gekalibreerd model bij registratie</string>
+    <string name="report_coverage">Accudata: %1$d/%2$d verstreken dagen · %3$d metingen</string>
+    <string name="report_legacy_count">%1$d oudere cyclusregistraties zijn niet aan sessies te koppelen.</string>
+    <string name="report_fair_comparison">Gelijke verstreken periode</string>
+    <string name="report_comparison_caution">Huidige / vorige geregistreerde schatting. Ontbrekende data is geen nulverbruik; geen procentuele verandering afgeleid.</string>
+    <string name="report_peak_day">Hoogste geregistreerde dag: %1$s · %2$s kWh</string>
+    <string name="report_longest_session">Langste geregistreerde sessie: %1$s</string>
+    <string name="report_previous_day">Vorige dag selecteren</string>
+    <string name="report_next_day">Volgende dag selecteren</string>
+    <string name="report_open_day">Geselecteerde dag openen ›</string>
+    <string name="report_session_details">Sessies en datadekking</string>
+    <string name="report_legacy_session">Oudere cyclus · sessie onbekend</string>
+    <string name="report_quality_counts">Geregistreerde cycli: %1$d gekalibreerd · %2$d voorlopig · %3$d methode onbekend</string>
+    <string name="report_longest_gap">Langste gat in accudata: %1$s</string>
+    <string name="report_status_completed">Afgerond</string>
+    <string name="report_status_stopped">Handmatige stop bevestigd</string>
+    <string name="report_status_unlocked">Beëindigd na ontgrendelen</string>
+    <string name="report_status_refused">Opdracht geweigerd</string>
+    <string name="report_status_unconfirmed">Niet bevestigd</string>
+    <string name="report_status_rule">Overgeslagen door voorwaarde</string>
+    <string name="report_status_unknown">Resultaat niet geregistreerd</string>
+    <string name="report_planned_range">Gepland: %1$s – %2$s</string>
+    <string name="report_actual_range">Bevestigde start: %1$s · gemelde afronding: %2$s</string>
+    <string name="report_context_temp">Doel %1$s °C · buiten %2$s °C</string>
+    <string name="report_status_running">Sessie bezig</string>
+    <string name="report_status_cancelled">Planning geannuleerd</string>
+    <string name="report_plan_counts">Geplande cycli %1$d · bevestigde starts %2$d</string>
+    <string name="report_recorded_context">Profiel: %1$s · bron: %2$s</string>
+    <string name="report_recorded_connection">Ingeplugd: %1$s · laden: %2$s</string>
+    <string name="report_current_model">Huidig model (niet de historische schattingen)</string>
+    <string name="report_yes">Ja</string>
+    <string name="report_no">Nee</string>
+    <string name="report_battery_short">Kia-metingen · gaten boven 2 uur. Laden en rijden veranderen de accu ook.</string>
 </resources>

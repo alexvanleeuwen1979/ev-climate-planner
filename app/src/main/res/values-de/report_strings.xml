@@ -2,7 +2,7 @@
 <resources>
     <string name="report_title">Nutzung und Ergebnisse</string>
     <string name="report_intro">Klimadauer, geschätzte Energie, Akkumessungen und Startergebnisse.</string>
-    <string name="report_partial">Laufender Zeitraum · noch unvollständig. Vorherige Summen gelten für einen vollständigen Zeitraum.</string>
+    <string name="report_partial">Aktueller Zeitraum · noch nicht abgeschlossen</string>
     <string name="report_recorded">Nur erfasste Daten</string>
     <string name="report_cycles">erfasste Zyklen</string>
     <string name="report_active_days">aktive Tage</string>
@@ -21,6 +21,45 @@
     <string name="report_cycle_details">Erfasste Zyklen</string>
     <string name="report_estimated">Geschätzte Energie und Dauer; keine kontinuierliche Telemetrie</string>
     <string name="report_method">Wie wird das berechnet?</string>
-    <string name="report_chart_legend">Geschätzte Klimaenergie pro Tag. Orange = heute (unvollständig). Strich = keine erfassten Zyklen. Künftige Tage bleiben leer.</string>
+    <string name="report_chart_legend">Geschätzte Energie · orange: heute · Strich: keine Daten.</string>
     <string name="report_no_battery_period">Keine Kia-Akkumessungen in diesem Zeitraum erfasst.</string>
+    <string name="report_energy_short">Geschätzte Energie</string>
+    <string name="report_runtime">Erfasste Laufzeit</string>
+    <string name="report_sessions">Bekannte gestartete Sitzungen</string>
+    <string name="report_quality_none">Keine Energiedaten</string>
+    <string name="report_quality_mixed">Schätzung · historische Methode teils unbekannt</string>
+    <string name="report_quality_provisional">Schätzung · enthält vorläufige Leistungswerte</string>
+    <string name="report_quality_learned">Schätzung · bei Aufzeichnung kalibriertes Modell</string>
+    <string name="report_coverage">Akkudaten: %1$d/%2$d vergangene Tage · %3$d Messungen</string>
+    <string name="report_legacy_count">%1$d ältere Zyklusdaten lassen sich keiner Sitzung zuordnen.</string>
+    <string name="report_fair_comparison">Gleicher verstrichener Zeitraum</string>
+    <string name="report_comparison_caution">Aktuelle / vorherige erfasste Schätzung. Fehlende Daten bedeuten keinen Nullverbrauch; keine Prozentänderung abgeleitet.</string>
+    <string name="report_peak_day">Höchster erfasster Tag: %1$s · %2$s kWh</string>
+    <string name="report_longest_session">Längste erfasste Sitzung: %1$s</string>
+    <string name="report_previous_day">Vorherigen Tag wählen</string>
+    <string name="report_next_day">Nächsten Tag wählen</string>
+    <string name="report_open_day">Ausgewählten Tag öffnen ›</string>
+    <string name="report_session_details">Sitzungen und Datenabdeckung</string>
+    <string name="report_legacy_session">Älterer Zyklus · Sitzung unbekannt</string>
+    <string name="report_quality_counts">Erfasste Zyklen: %1$d kalibriert · %2$d vorläufig · %3$d Methode unbekannt</string>
+    <string name="report_longest_gap">Längste Lücke in Akkudaten: %1$s</string>
+    <string name="report_status_completed">Abgeschlossen</string>
+    <string name="report_status_stopped">Manueller Stopp bestätigt</string>
+    <string name="report_status_unlocked">Nach Entriegelung beendet</string>
+    <string name="report_status_refused">Anfrage abgelehnt</string>
+    <string name="report_status_unconfirmed">Nicht bestätigt</string>
+    <string name="report_status_rule">Durch Bedingung übersprungen</string>
+    <string name="report_status_unknown">Ergebnis nicht erfasst</string>
+    <string name="report_planned_range">Geplant: %1$s – %2$s</string>
+    <string name="report_actual_range">Bestätigter Start: %1$s · gemeldeter Abschluss: %2$s</string>
+    <string name="report_context_temp">Ziel %1$s °C · außen %2$s °C</string>
+    <string name="report_status_running">Sitzung läuft</string>
+    <string name="report_status_cancelled">Planung abgebrochen</string>
+    <string name="report_plan_counts">Geplante Zyklen %1$d · bestätigte Starts %2$d</string>
+    <string name="report_recorded_context">Profil: %1$s · Quelle: %2$s</string>
+    <string name="report_recorded_connection">Angeschlossen: %1$s · Laden: %2$s</string>
+    <string name="report_current_model">Aktuelles Modell (nicht historische Schätzungen)</string>
+    <string name="report_yes">Ja</string>
+    <string name="report_no">Nein</string>
+    <string name="report_battery_short">Kia-Messungen · Lücken über 2 Std. Auch Laden und Fahren verändern den Akku.</string>
 </resources>

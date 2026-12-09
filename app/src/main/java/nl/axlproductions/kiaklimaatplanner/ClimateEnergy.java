@@ -41,6 +41,11 @@ final class ClimateEnergy {
 
     static synchronized void begin(Context context, long request, long session, long start, long duration,
                                    JSONObject before) {
+        begin(context, request, session, start, duration, before, new JSONObject());
+    }
+
+    static synchronized void begin(Context context, long request, long session, long start, long duration,
+                                   JSONObject before, JSONObject metadata) {
         var prefs = prefs(context);
         try {
             var pending = pending(prefs);
@@ -53,7 +58,11 @@ final class ClimateEnergy {
             boolean canAnchor = !eligible && (!recentBefore || sample.parked());
             var cycle = new JSONObject().put("request", request).put("session", session).put("start", start)
                 .put("duration", duration).put("before", before).put("eligible", eligible).put("last", start)
-                .put("canAnchor", canAnchor);
+                .put("canAnchor", canAnchor)
+                .put("vehicleKey", EnergySettings.vehicleKey(context))
+                .put("capacityKwh", EnergySettings.capacity(context))
+                .put("capacityConfirmed", EnergySettings.confirmedCapacity(context))
+                .put("context", metadata == null ? new JSONObject() : new JSONObject(metadata.toString()));
             prefs.edit().putString("active", cycle.toString()).apply();
         } catch (JSONException ignored) {
             // Meter data is optional and independent of the climate commands.
@@ -108,16 +117,28 @@ final class ClimateEnergy {
                 && timingReliable && after.usable() && after.odometer() == before.odometer()
                 && end <= start + pending.optLong("duration") + MAX_GAP && calibrationDuration >= 10 * Schedule.MINUTE;
             double delta = after == null ? -1 : before.percentage() - after.percentage();
-            double measuredEnergy = delta * BATTERY_KWH / 100;
-            eligible &= delta >= 0 && measuredEnergy <= 10.0 * calibrationDuration / HOUR + BATTERY_KWH / 100;
+            // Older running cycles predate per-vehicle assumptions. Keep their 64 kWh model,
+            // but never use unknown provenance to train a newly selected vehicle.
+            String vehicleKey = pending.optString("vehicleKey", "legacy");
+            double capacity = pending.optDouble("capacityKwh", BATTERY_KWH);
+            double measuredEnergy = delta * capacity / 100;
+            eligible &= !"legacy".equals(vehicleKey) && delta >= 0
+                && measuredEnergy <= 10.0 * calibrationDuration / HOUR + capacity / 100;
 
             var history = records(prefs);
-            var average = average(history, prefs.getLong("learnFrom", 0), end);
+            var average = average(history, prefs.getLong("learnFrom", 0), end, vehicleKey, capacity);
             double estimate = average.kilowatts() * elapsed / HOUR;
             var entry = new JSONObject().put("start", start).put("session", pending.optLong("session"))
                 .put("end", end).put("elapsed", elapsed).put("estimate", estimate)
                 .put("power", average.kilowatts()).put("learned", average.learned()).put("reason", reason.name())
-                .put("eligible", eligible);
+                .put("eligible", eligible).put("vehicleKey", vehicleKey).put("capacityKwh", capacity)
+                .put("capacityConfirmed", pending.optBoolean("capacityConfirmed"))
+                .put("estimateMethod", average.learned() ? "CALIBRATED_POWER" : "ASSUMED_POWER")
+                .put("context", pending.optJSONObject("context"));
+            var initial = pending.getJSONObject("before");
+            for (String key : new String[]{"plugged", "charging", "ignition", "inUse"}) {
+                if (initial.opt(key) instanceof Boolean) entry.put(key, initial.opt(key));
+            }
             if (before.percentage() >= 0 && before.percentage() <= 100) entry.put("before", before.percentage());
             if (after != null && after.percentage() >= 0 && after.percentage() <= 100) entry.put("after", after.percentage());
             if (eligible) entry.put("batteryChangeKwh", measuredEnergy).put("calibrationDuration", calibrationDuration);
@@ -141,7 +162,7 @@ final class ClimateEnergy {
     }
 
     static synchronized void resetLearning(Context context) {
-        prefs(context).edit().remove("active").putLong("learnFrom", System.currentTimeMillis()).apply();
+        prefs(context).edit().putLong("learnFrom", System.currentTimeMillis()).apply();
     }
 
     static synchronized JSONArray log(Context context) {
@@ -150,22 +171,33 @@ final class ClimateEnergy {
 
     static synchronized Average average(Context context) {
         var prefs = prefs(context);
-        return average(records(prefs), prefs.getLong("learnFrom", 0), System.currentTimeMillis());
+        return average(records(prefs), prefs.getLong("learnFrom", 0), System.currentTimeMillis(),
+            EnergySettings.vehicleKey(context), EnergySettings.capacity(context));
     }
 
-    private static Average average(JSONArray history, long learnFrom, long now) {
+    private static Average average(JSONArray history, long learnFrom, long now, String vehicleKey, double capacity) {
         long duration = 0;
         double total = 0;
         int samples = 0;
         long oldest = Math.max(learnFrom, now - LEARNING_AGE);
         for (int index = 0; index < history.length() && samples < LEARNING_CYCLES; index++) {
             var record = history.optJSONObject(index);
-            if (record == null || !record.optBoolean("eligible") || record.optLong("start") < oldest) continue;
-            duration += record.optLong("calibrationDuration");
-            total += record.optDouble("batteryChangeKwh", 0);
+            if (record == null || !record.optBoolean("eligible") || record.optLong("start") < oldest
+                    || "legacy".equals(vehicleKey) || !vehicleKey.equals(record.optString("vehicleKey"))
+                    || Math.abs(record.optDouble("capacityKwh", -1) - capacity) > 0.0001) continue;
+            long sampleDuration = record.optLong("calibrationDuration");
+            double measuredEnergy = record.optDouble("batteryChangeKwh", Double.NaN);
+            double recordedPower = record.optDouble("power", Double.NaN);
+            if (sampleDuration <= 0 || sampleDuration > Schedule.INTERVAL + Schedule.MINUTE
+                    || !Double.isFinite(measuredEnergy) || measuredEnergy < 0
+                    || !Double.isFinite(recordedPower) || recordedPower < 0) continue;
+            duration += sampleDuration;
+            total += measuredEnergy;
             samples++;
         }
-        boolean learned = samples >= 5 && duration >= HOUR && total > 0;
+        // A few quantized SoC readings are not a precise energy meter. Require a
+        // cumulative three percentage points before promoting the model to learned.
+        boolean learned = samples >= 5 && duration >= HOUR && total >= capacity * 0.03;
         return new Average(learned ? total * HOUR / duration : INITIAL_KW, samples, duration, learned);
     }
 

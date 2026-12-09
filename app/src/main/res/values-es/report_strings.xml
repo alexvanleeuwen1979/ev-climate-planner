@@ -2,7 +2,7 @@
 <resources>
     <string name="report_title">Uso y resultados</string>
     <string name="report_intro">Tiempo registrado, energía estimada, batería y resultados de arranque.</string>
-    <string name="report_partial">Periodo actual · incompleto. Los totales anteriores abarcan un periodo completo.</string>
+    <string name="report_partial">Período actual · en curso</string>
     <string name="report_recorded">Solo datos registrados</string>
     <string name="report_cycles">ciclos registrados</string>
     <string name="report_active_days">días activos</string>
@@ -21,6 +21,45 @@
     <string name="report_cycle_details">Ciclos registrados</string>
     <string name="report_estimated">Energía y duración estimadas; no es telemetría continua</string>
     <string name="report_method">¿Cómo se calcula?</string>
-    <string name="report_chart_legend">Energía climática estimada por día. Naranja = hoy (incompleto). Guion = sin ciclos registrados. Los días futuros quedan vacíos.</string>
+    <string name="report_chart_legend">Energía estimada · naranja: hoy · raya: sin registros.</string>
     <string name="report_no_battery_period">No hay mediciones de batería Kia registradas en este periodo.</string>
+    <string name="report_energy_short">Energía estimada</string>
+    <string name="report_runtime">Tiempo registrado</string>
+    <string name="report_sessions">Sesiones iniciadas conocidas</string>
+    <string name="report_quality_none">Sin registros de energía</string>
+    <string name="report_quality_mixed">Estimación · método histórico parcialmente desconocido</string>
+    <string name="report_quality_provisional">Estimación · incluye potencias provisionales</string>
+    <string name="report_quality_learned">Estimación · modelo calibrado al registrar</string>
+    <string name="report_coverage">Batería: %1$d/%2$d días transcurridos · %3$d lecturas</string>
+    <string name="report_legacy_count">%1$d ciclos antiguos no se pueden asignar a sesiones.</string>
+    <string name="report_fair_comparison">Mismo período transcurrido</string>
+    <string name="report_comparison_caution">Estimación registrada actual / anterior. Los datos ausentes no equivalen a consumo cero; no se infiere un cambio porcentual.</string>
+    <string name="report_peak_day">Día registrado más alto: %1$s · %2$s kWh</string>
+    <string name="report_longest_session">Sesión registrada más larga: %1$s</string>
+    <string name="report_previous_day">Seleccionar el día anterior</string>
+    <string name="report_next_day">Seleccionar el día siguiente</string>
+    <string name="report_open_day">Abrir el día seleccionado ›</string>
+    <string name="report_session_details">Sesiones y cobertura de datos</string>
+    <string name="report_legacy_session">Ciclo anterior · sesión desconocida</string>
+    <string name="report_quality_counts">Ciclos registrados: %1$d calibrados · %2$d provisionales · %3$d método desconocido</string>
+    <string name="report_longest_gap">Mayor intervalo sin datos de batería: %1$s</string>
+    <string name="report_status_completed">Completada</string>
+    <string name="report_status_stopped">Parada manual confirmada</string>
+    <string name="report_status_unlocked">Finalizada al desbloquear</string>
+    <string name="report_status_refused">Solicitud rechazada</string>
+    <string name="report_status_unconfirmed">Sin confirmar</string>
+    <string name="report_status_rule">Omitida por una condición</string>
+    <string name="report_status_unknown">Resultado no registrado</string>
+    <string name="report_planned_range">Planificado: %1$s – %2$s</string>
+    <string name="report_actual_range">Inicio confirmado: %1$s · finalización informada: %2$s</string>
+    <string name="report_context_temp">Objetivo %1$s °C · exterior %2$s °C</string>
+    <string name="report_status_running">Sesión en curso</string>
+    <string name="report_status_cancelled">Planificación cancelada</string>
+    <string name="report_plan_counts">Ciclos previstos %1$d · inicios confirmados %2$d</string>
+    <string name="report_recorded_context">Perfil: %1$s · origen: %2$s</string>
+    <string name="report_recorded_connection">Enchufado: %1$s · cargando: %2$s</string>
+    <string name="report_current_model">Modelo actual (no las estimaciones históricas)</string>
+    <string name="report_yes">Sí</string>
+    <string name="report_no">No</string>
+    <string name="report_battery_short">Lecturas Kia · intervalos de más de 2 h. La carga y la conducción también cambian la batería.</string>
 </resources>

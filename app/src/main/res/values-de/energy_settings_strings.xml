@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="energy_capacity_title">Verbrauchsschätzungen</string>
+    <string name="energy_capacity_edit">Nutzbare Akkukapazität (kWh)</string>
+    <string name="energy_capacity_help">Nutzbare Kapazität des verbundenen Fahrzeugs einstellen (10–200 kWh). 64 kWh ist eine anfängliche Annahme, kein Fahrzeugmesswert. Änderungen gelten für neue Zyklen; frühere Schätzungen bleiben unverändert.</string>
+    <string name="energy_capacity_confirmed">Kapazität von dir eingestellt</string>
+    <string name="energy_capacity_assumed">64 kWh angenommen · Fahrzeugspezifikation prüfen</string>
+    <string name="energy_capacity_saved">Kapazität für dieses Fahrzeug gespeichert. Bestehende Zyklen und Verlauf bleiben unverändert.</string>
+    <string name="energy_capacity_invalid">Eine Kapazität zwischen 10 und 200 kWh eingeben.</string>
+    <string name="energy_capacity_historical_unknown">Historische Kapazität unbekannt</string>
+</resources>

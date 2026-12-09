@@ -47,3 +47,7 @@ Reviewed weekly and monthly vertical bar charts in native emulator screenshots. 
 ## 0.6.6 battery periods
 
 Reviewed week/month battery plots with actual timestamp positioning and separate percentage axes. First/last sample times and sample counts are visible. Missing periods and isolated points remain visible without invented values. Range boundary tests verify start-inclusive/end-exclusive reads; the daily chart still uses hours. Public screenshots use synthetic data only.
+
+## 0.6.7 reporting re-review
+
+Implemented fair elapsed-calendar comparisons, session records, historical methodology quality, per-vehicle capacity and compact aligned charts. Re-review corrected SQL timestamp affinity, midnight range edges, manual-source continuity, DST alignment, legacy count/date presentation and chart-axis rounding. Report and capacity tests passed, including migration preservation; broader planner and battery guards passed. Normal and 1.3 text layouts and chart interactions were checked on the emulator, and actual reports were inspected privately on the Samsung. Public screenshots are synthetic. See docs/reporting-review.md for full findings and measurement limits.

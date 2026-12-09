@@ -53,9 +53,13 @@ final class KiaCloud {
         if (needsLink(context) || (paused && !manual)) return;
         long submittedAt = 0;
         long checkingAt = System.currentTimeMillis();
+        // A start without a planner window has no durable session identity.
+        long reportSession = slot == null ? 0 : slot.session();
         boolean accepted = false;
         try {
             if (slot != null && !Planner.stillCurrent(context, slot)) return;
+            ReportSessions.planned(context, reportSession, slot == null ? checkingAt : slot.session(),
+                slot == null ? checkingAt + Schedule.CYCLE_MINUTES * Schedule.MINUTE : slot.end(), new JSONObject());
             Planner.prefs(context).edit().putLong("startCheckAt", checkingAt).apply();
             PyObject api = module(context);
             PyObject prepared = api.callAttr("prepare_start", KiaSessionStore.read(context));
@@ -135,6 +139,15 @@ final class KiaCloud {
             if (!Planner.reserveStart(context, submittedAt, duration, slot, manual)) return;
             Planner.prefs(context).edit().remove("startCheckAt").apply();
             double temperature = options.temperature() / 2.0;
+            var reportContext = new JSONObject().put("source", manual || slot != null && slot.session() == prefs.getLong("manualFirst", 0) ? "manual"
+                : slot != null && slot.session() == prefs.getLong("onceStart", 0) ? "once" : "weekly")
+                .put("targetTemperature", temperature).put("heat", heating).put("profileId", options.profile());
+            if (options.profile() >= 0 && options.profile() < ClimateProfiles.COUNT)
+                reportContext.put("profile", ClimateProfiles.get(prefs, options.profile()).name());
+            var reportWeather = ClimateIndicator.read(prefs, submittedAt, false);
+            if (Double.isFinite(reportWeather.outdoor())) reportContext.put("outsideTemperature", reportWeather.outdoor());
+            ReportSessions.planned(context, reportSession, slot == null ? checkingAt : slot.session(),
+                slot == null ? checkingAt + duration * Schedule.MINUTE : slot.end(), reportContext);
             PyObject action = api.callAttr("start", prepared, temperature, duration,
                     (heating & Planner.HEAT_WHEEL) != 0, (heating & Planner.HEAT_MIRRORS) != 0,
                     (heating & Planner.HEAT_WINDSHIELD) != 0);
@@ -152,8 +165,9 @@ final class KiaCloud {
                 long confirmed = System.currentTimeMillis();
                 if (Planner.confirmStart(context, submittedAt, confirmed, slot != null)) {
                     StartLedger.record(context, submittedAt, StartLedger.Kind.CONFIRMED, null);
-                    ClimateEnergy.begin(context, submittedAt, slot == null ? confirmed : slot.session(), confirmed,
-                        duration * Schedule.MINUTE, before);
+                    ReportSessions.confirmed(context, reportSession, confirmed);
+                    ClimateEnergy.begin(context, submittedAt, reportSession, confirmed,
+                        duration * Schedule.MINUTE, before, reportContext);
                     prefs.edit().putLong("climateTargetRequest", submittedAt)
                         .putFloat("climateRequestedTarget", (float) temperature).apply();
                     if (!paused) updateClimateIndicator(context, api, prepared);

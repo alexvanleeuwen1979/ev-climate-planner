@@ -260,6 +260,9 @@ public final class MainActivity extends Activity {
             .setTitle(t(R.string.status_details_title)).setMessage(StatusDetails.freshness(this))
             .setNeutralButton(t(R.string.status_details_refresh), (dialog, which) -> requestBattery(true))
             .setPositiveButton(t(R.string.close), null).show());
+        var energySettings = card(sections[2], t(R.string.energy_capacity_title));
+        addButton(energySettings, t(R.string.energy_capacity_edit), false, this::showEnergyCapacity);
+        energySettings.addView(text(t(R.string.energy_capacity_help), 13, MUTED, false));
         var energyLog = card(sections[3], t(R.string.climate_consumption));
         addButton(energyLog, t(R.string.open_consumption_log), false, this::showEnergyLog);
         var autoBattery = heatingChoice(energyLog, t(R.string.update_battery_every_hour), BatterySampling.enabled(this));
@@ -1936,6 +1939,33 @@ public final class MainActivity extends Activity {
         };
     }
 
+    private void showEnergyCapacity() {
+        var form = column();
+        form.setPadding(dp(20), dp(8), dp(20), dp(12));
+        form.addView(text(t(R.string.energy_capacity_help), 14, MUTED, false));
+        var input = new android.widget.EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setSingleLine(true);
+        input.setText(decimal(EnergySettings.capacity(this)));
+        input.setHint(t(R.string.energy_capacity_edit));
+        input.setContentDescription(t(R.string.energy_capacity_edit));
+        form.addView(input);
+        form.addView(text(t(EnergySettings.confirmedCapacity(this)
+            ? R.string.energy_capacity_confirmed : R.string.energy_capacity_assumed), 13, MUTED, false));
+        var dialog = new AlertDialog.Builder(this).setTitle(t(R.string.energy_capacity_title)).setView(form)
+            .setNegativeButton(t(R.string.cancel), null).setPositiveButton(t(R.string.save), null).create();
+        dialog.setOnShowListener(ignored -> styleDialogAction(dialog).setOnClickListener(view -> {
+            try {
+                double value = Double.parseDouble(input.getText().toString().trim().replace(',', '.'));
+                EnergySettings.setCapacity(this, value);
+                dialog.dismiss();
+                Toast.makeText(this, t(R.string.energy_capacity_saved), Toast.LENGTH_LONG).show();
+                refresh();
+            } catch (IllegalArgumentException error) { input.setError(t(R.string.energy_capacity_invalid)); }
+        }));
+        dialog.show();
+    }
+
     private void showEnergyLog() {
         ClimateEnergy.expire(this, System.currentTimeMillis());
         var average = ClimateEnergy.average(this);
@@ -1946,6 +1976,8 @@ public final class MainActivity extends Activity {
         header.addView(text(method + " · " + decimal(average.kilowatts()) + " kW", 16, INK, true));
         String samples = average.samples() == 1 ? t(R.string.text_1_suitable_cycle) : average.samples() + t(R.string.suitable_cycles);
         header.addView(text(samples + " · " + minutes(average.duration()), 14, MUTED, false));
+        header.addView(text(decimal(EnergySettings.capacity(this)) + " kWh · "
+            + t(EnergySettings.confirmedCapacity(this) ? R.string.energy_capacity_confirmed : R.string.energy_capacity_assumed), 13, MUTED, false));
         header.addView(text(t(R.string.calibration_uses_recent_kia_measurements_fro)
             + t(R.string.with_an_uncertain_end_time_running), 13, MUTED, false));
         var rows = new ArrayList<String>();
@@ -1959,9 +1991,12 @@ public final class MainActivity extends Activity {
                 default -> t(R.string.end_time_estimated);
             };
             double estimated = record.optDouble("estimate");
+            double capacity = record.optDouble("capacityKwh", Double.NaN);
+            String capacityShare = Double.isFinite(capacity) && capacity > 0
+                ? " ≈ " + dashboardPercentage(estimated / capacity * 100) + " · " + decimal(capacity) + " kWh"
+                : " · " + t(R.string.energy_capacity_historical_unknown);
             String value = format(record.optLong("start"), "EEE d MMM · HH:mm") + " · " + minutes(record.optLong("elapsed"))
-                + t(R.string.estimated) + decimal(estimated) + t(R.string.kwh_approx) + decimal(estimated / ClimateEnergy.BATTERY_KWH * 100)
-                + t(R.string.of_64_kwh) + decimal(record.optDouble("power"))
+                + t(R.string.estimated) + decimal(estimated) + " kWh" + capacityShare + "\n" + decimal(record.optDouble("power"))
                 + " kW (" + (record.optBoolean("learned") ? t(R.string.own_average) : t(R.string.calculation_value)) + ")"
                 + "\n" + reason + (record.optBoolean("eligible") ? t(R.string.counts_towards_calibration) : "");
             if (record.has("before") && record.has("after")) {

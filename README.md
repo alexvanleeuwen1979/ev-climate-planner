@@ -12,17 +12,17 @@ Open the downloaded APK on Android 8.0 or later. Each version remains available 
 
 An independent Android app for scheduling remote cabin climate on compatible European Kia vehicles. Live vehicle testing so far has been on a European Kia e-Niro. The app can link other Kia models exposed by the European Kia Connect service and lets you choose a vehicle if your account contains more than one. It controls one selected vehicle at a time. Model, model year, trim, country and Kia Connect capabilities can affect what works. This project is unaffiliated with Kia. Choose Dutch, English, German, French or Spanish in Settings. The app follows a supported phone language initially and otherwise uses English.
 
-## Latest release — 0.6.6 · Usage and results
+## Latest release — 0.6.7 · Traceable reports
 
-Week and month also show the actual battery-percentage history, separate from estimated energy. Missing measurements stay visible as gaps. Week and month start with a daily bar chart, with a kWh axis, calendar labels and an amber marker for today. Insights shows day/week/month totals, daily usage bars and drill-down into battery measurements and recorded climate cycles. The report distinguishes estimated energy from measured battery levels, marks incomplete periods and missing records, and explains calibration. Monthly energy uses persistent daily history. The Cockpit controls, pre-start battery guard, Kia confirmation, heating and watch behavior remain in place.
+Day, week and month reports show estimated energy, recorded runtime and started sessions. Aligned energy and battery charts share day selection. Comparisons use matching elapsed calendar periods; measurement coverage and historical estimate quality are explicit. Expand session details to inspect the plan, confirmed starts, available context and completion status. New per-vehicle battery-capacity settings preserve old estimates. The Cockpit controls, pre-start battery guard, Kia confirmation, heating and watch behavior remain in place.
 
-[Download 0.6.6 and read the changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.6). Reports add no Kia polling. Energy is estimated rather than measured by a vehicle energy meter.
+[Download 0.6.7 and read the changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.7). Reports add no Kia polling. Energy is estimated rather than measured by a vehicle energy meter.
 
 The GitHub APK uses the public release signing certificate. An earlier developer/debug installation may require exporting the planning, uninstalling that build, and signing in again after installing this release. Existing public 0.5.8 and 0.5.9 installations can update with the same release certificate.
 
 ## Screenshots
 
-Actual native app captures from version 0.6.3 (Cockpit) and 0.6.4–0.6.6 (reports), using synthetic demonstration data on an emulator. These are not live vehicle readings. Open any image for the full-size view.
+Actual native app captures from version 0.6.3 (Cockpit) and 0.6.7 (reports), using synthetic demonstration data on an emulator. These are not live vehicle readings. Open any image for the full-size view.
 
 <a href="docs/screenshots/dashboard-active.png"><img src="docs/screenshots/dashboard-active.png" alt="Dashboard with climate running and two countdowns" width="180"></a>
 <a href="docs/screenshots/dashboard-idle.png"><img src="docs/screenshots/dashboard-idle.png" alt="Dashboard with climate off and the next scheduled start" width="180"></a>
@@ -60,7 +60,7 @@ Actual native app captures from version 0.6.3 (Cockpit) and 0.6.4–0.6.6 (repor
 - On the tested e-Niro a climate cycle lasted about 15 minutes. Continuation can be delayed by vehicle confirmation or an older status snapshot. A confirmed manual stop normally allows a new manual start, subject to Kia accepting it.
 - Polling every two minutes caused too many requests in testing. The app now checks around the expected end of a cycle, with a follow-up if needed. Kia has returned an actual request-limit error for status reads and a manual climate attempt. Its exact quota and reset window are unverified. A manual start or stop can still be attempted during the local pause. Successful manual status recovery clears the pause.
 - Steering wheel, mirrors and rear-window heating worked as a group on the tested e-Niro. Driver-seat heating did not work in the tests and is not offered. Heating, defrost, lock status and location capability vary by model.
-- Heat versus cool is estimated when the vehicle does not report the mode. Energy is also an estimate rather than a direct meter reading. The percentage equivalent shown in the cycle log uses the 64 kWh e-Niro as its reference. Charging and driving can affect battery readings and exclude samples from calibration.
+- Heat versus cool is estimated when the vehicle does not report the mode. Energy is also an estimate rather than a direct meter reading. Usable battery capacity is configurable per linked vehicle; 64 kWh is a clearly marked default assumption. Each new cycle keeps its original capacity and estimation method. Historical estimates remain unchanged. Charging and driving can affect battery readings and exclude samples from calibration.
 - An exact phone location can set the home point. It does not supply the car's position. A location-based schedule still needs usable Kia vehicle location data.
 - Activity messages already recorded retain the language used when they were written. The language selection affects the interface and new app-generated messages.
 - Only the European Kia Connect route is configured. Verified results for other models are welcome. Please include only the model, model year, region and which functions worked. Keep credentials, VIN, location and raw logs out of public issues.

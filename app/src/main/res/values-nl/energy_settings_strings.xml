@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="energy_capacity_title">Verbruiksschattingen</string>
+    <string name="energy_capacity_edit">Bruikbare accucapaciteit (kWh)</string>
+    <string name="energy_capacity_help">Stel de bruikbare capaciteit voor het gekoppelde voertuig in (10–200 kWh). 64 kWh is een startaanname, geen voertuigmeting. Wijzigingen gelden voor nieuwe cycli; historische schattingen blijven ongewijzigd.</string>
+    <string name="energy_capacity_confirmed">Capaciteit door jou ingesteld</string>
+    <string name="energy_capacity_assumed">64 kWh aangenomen · controleer de voertuigspecificatie</string>
+    <string name="energy_capacity_saved">Capaciteit opgeslagen voor dit voertuig. Bestaande cycli en historie blijven behouden.</string>
+    <string name="energy_capacity_invalid">Vul een capaciteit tussen 10 en 200 kWh in.</string>
+    <string name="energy_capacity_historical_unknown">Historische capaciteit onbekend</string>
+</resources>

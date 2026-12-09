@@ -25,7 +25,10 @@ public final class RuntimeCheck extends Instrumentation {
             Context context = getTargetContext();
             if (!Build.PRODUCT.contains("sdk_gphone")) throw new AssertionError("Emulator test only");
             AppLanguage.select(context, "english-profiles".equals(phase) || "release-improvements".equals(phase) ? 1 : 0);
-            if ("energy-report".equals(phase)) {
+            if ("energy-meter".equals(phase)) {
+                verifyEnergyMeter(context);
+                results.putString("stream", "\nEnergy calibration, per-vehicle filtering, capacity changes, quantization threshold and history preservation passed.\n");
+            } else if ("energy-report".equals(phase)) {
                 EnergyReportCheck.run(this, context);
                 results.putString("stream", "\nEnergy report totals, midnight split, deduplication, empty days and three report screens passed.\n");
             } else if ("battery-guard".equals(phase)) {
@@ -1032,10 +1035,18 @@ public final class RuntimeCheck extends Instrumentation {
         }
     }
 
-    private static void verifyEnergyMeter(Context context) throws org.json.JSONException {
+    private static void verifyEnergyMeter(Context context) throws Exception {
+        if (!Build.PRODUCT.contains("sdk_gphone")) throw new AssertionError("Emulator test only");
         var prefs = context.getSharedPreferences("climate_energy", Context.MODE_PRIVATE);
+        var settings = context.getSharedPreferences("energy_settings", Context.MODE_PRIVATE);
+        var sessionPrefs = context.getSharedPreferences("kia_session", Context.MODE_PRIVATE);
+        var savedEnergy = prefs.getAll();
+        var savedSettings = settings.getAll();
+        var savedSession = sessionPrefs.getAll();
         prefs.edit().clear().commit();
         try {
+            KiaSessionStore.save(context, "{\"vehicle\":\"energy-test-a\"}");
+            EnergySettings.setCapacity(context, 64);
             long minute = Schedule.MINUTE;
             long start = System.currentTimeMillis() - 10 * ClimateEnergy.HOUR;
             if (ClimateEnergy.average(context).kilowatts() != 2.0) throw new AssertionError("Missing initial estimate");
@@ -1071,13 +1082,82 @@ public final class RuntimeCheck extends Instrumentation {
                     || log.getJSONObject(0).getLong("calibrationDuration") != 13 * minute) {
                 throw new AssertionError("Log did not preserve estimates or account for a late baseline");
             }
+            String historyBefore = prefs.getString("history", "[]");
+            String keyA = EnergySettings.vehicleKey(context);
+            KiaSessionStore.save(context, "{\"vehicle\":\"energy-test-b\"}");
+            if (ClimateEnergy.average(context).samples() != 0 || ClimateEnergy.average(context).learned())
+                throw new AssertionError("Calibration leaked between vehicles");
+            KiaSessionStore.save(context, "{\"vehicle\":\"energy-test-a\"}");
+            EnergySettings.setCapacity(context, 80);
+            if (ClimateEnergy.average(context).samples() != 0 || !historyBefore.equals(prefs.getString("history", "")))
+                throw new AssertionError("Capacity change reused calibration or rewrote history");
+            EnergySettings.setCapacity(context, 64);
+            if (!ClimateEnergy.average(context).learned()) throw new AssertionError("Matching calibration was lost");
+
+            long freshStart = System.currentTimeMillis() - 20 * minute;
+            long freshRequest = freshStart - 5000;
+            ClimateEnergy.begin(context, freshRequest, freshStart, freshStart, Schedule.INTERVAL,
+                energySample(freshStart - minute, 60, 1000, false, false));
+            EnergySettings.setCapacity(context, 80);
+            ClimateEnergy.finish(context, freshRequest, freshStart + 15 * minute, ClimateEnergy.End.STATUS_OFF,
+                energySample(freshStart + 15 * minute, 59, 1000, false, false));
+            var frozen = ClimateEnergy.log(context).getJSONObject(0);
+            if (frozen.getDouble("capacityKwh") != 64 || !keyA.equals(frozen.getString("vehicleKey"))
+                    || !ClimateEnergy.log(context).getJSONObject(9).toString().equals(first.toString()))
+                throw new AssertionError("Running capacity changed or historical estimate was rewritten");
+            EnergySettings.setCapacity(context, 64);
+            verifyEnergyLearningThreshold(context, prefs, keyA);
+            // Restore real fixture records after isolated threshold/corruption scenarios.
+            prefs.edit().putString("history", historyBefore).commit();
+            ClimateEnergy.begin(context, freshRequest + 1, freshStart + 1, freshStart + 1,
+                Schedule.INTERVAL, energySample(freshStart - minute, 60, 1000, false, false));
+            String activeBeforeReset = prefs.getString("active", "");
             ClimateEnergy.resetLearning(context);
+            if (!activeBeforeReset.equals(prefs.getString("active", "")))
+                throw new AssertionError("Calibration reset discarded a running cycle");
             if (ClimateEnergy.average(context).learned() || ClimateEnergy.log(context).length() != 9) {
                 throw new AssertionError("Calibration reset should retain previous log entries");
             }
         } finally {
-            prefs.edit().clear().commit();
+            restoreEnergyPrefs(prefs, savedEnergy);
+            restoreEnergyPrefs(settings, savedSettings);
+            restoreEnergyPrefs(sessionPrefs, savedSession);
         }
+    }
+
+    private static void verifyEnergyLearningThreshold(Context context, android.content.SharedPreferences prefs,
+            String vehicleKey) throws org.json.JSONException {
+        long now = System.currentTimeMillis();
+        var small = new org.json.JSONArray();
+        for (int i = 0; i < 5; i++) small.put(new org.json.JSONObject().put("start", now - (i + 1) * ClimateEnergy.HOUR)
+            .put("eligible", true).put("vehicleKey", vehicleKey).put("capacityKwh", 64)
+            .put("power", 2).put("calibrationDuration", 15 * Schedule.MINUTE).put("batteryChangeKwh", .128));
+        prefs.edit().putString("history", small.toString()).commit();
+        if (ClimateEnergy.average(context).learned() || ClimateEnergy.average(context).samples() != 5)
+            throw new AssertionError("One quantized percent prematurely calibrated the meter");
+        for (int i = 0; i < 5; i++) small.getJSONObject(i).put("batteryChangeKwh", .4);
+        prefs.edit().putString("history", small.toString()).commit();
+        if (!ClimateEnergy.average(context).learned()) throw new AssertionError("Three-percent threshold did not calibrate");
+        small.getJSONObject(0).put("calibrationDuration", 0);
+        small.getJSONObject(1).put("power", -1);
+        small.getJSONObject(2).put("batteryChangeKwh", -1);
+        small.getJSONObject(3).put("power", "NaN");
+        small.getJSONObject(4).remove("vehicleKey");
+        prefs.edit().putString("history", small.toString()).commit();
+        if (ClimateEnergy.average(context).samples() != 0) throw new AssertionError("Invalid calibration records accepted");
+    }
+
+    private static void restoreEnergyPrefs(android.content.SharedPreferences prefs, java.util.Map<String, ?> values) {
+        var edit = prefs.edit().clear();
+        for (var entry : values.entrySet()) {
+            String key = entry.getKey(); Object value = entry.getValue();
+            if (value instanceof String text) edit.putString(key, text);
+            else if (value instanceof Boolean flag) edit.putBoolean(key, flag);
+            else if (value instanceof Integer number) edit.putInt(key, number);
+            else if (value instanceof Long number) edit.putLong(key, number);
+            else if (value instanceof Float number) edit.putFloat(key, number);
+        }
+        edit.commit();
     }
 
     private static org.json.JSONObject energySample(long time, double percent, double odometer,

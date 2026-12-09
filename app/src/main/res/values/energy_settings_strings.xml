@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="energy_capacity_title">Energy estimates</string>
+    <string name="energy_capacity_edit">Usable battery capacity (kWh)</string>
+    <string name="energy_capacity_help">Set the usable capacity for the connected vehicle (10–200 kWh). 64 kWh is an initial assumption, not a vehicle reading. Changes apply to new cycles; historical estimates remain unchanged.</string>
+    <string name="energy_capacity_confirmed">Capacity set by you</string>
+    <string name="energy_capacity_assumed">64 kWh assumed · check your vehicle specification</string>
+    <string name="energy_capacity_saved">Capacity saved for this vehicle. Existing cycles and history are unchanged.</string>
+    <string name="energy_capacity_invalid">Enter a capacity between 10 and 200 kWh.</string>
+    <string name="energy_capacity_historical_unknown">Historical capacity unknown</string>
+</resources>

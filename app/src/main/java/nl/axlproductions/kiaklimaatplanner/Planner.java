@@ -435,6 +435,7 @@ public final class Planner extends BroadcastReceiver {
                 .putStringSet(MERGED_WEEKLY, merged);
             if (isOnce(prefs, new Schedule.Slot(session, session, nominalEnd))) update.remove("onceStart").remove("onceEnd");
             update.commit();
+            ReportSessions.planned(context, session, session, extended, new org.json.JSONObject());
             note(context, t(R.string.manual_time_slot_added_to_the));
             scheduleMonitoredEnd(context, session, extended, runDeadline(prefs));
             schedule(context);
@@ -456,6 +457,7 @@ public final class Planner extends BroadcastReceiver {
         schedule(context);
         long combinedEnd = prefs.getLong("manualEnd", end);
         long combinedFirst = prefs.getLong("manualFirst", first);
+        ReportSessions.planned(context, combinedFirst, combinedFirst, combinedEnd, new org.json.JSONObject());
         WindowAlerts.schedule(context, prefs.getLong("manualStart", now), combinedEnd, true);
         if (combinedFirst == now) KiaStartService.enqueueManual(context, new Schedule.Slot(now, now, combinedEnd));
         return true;
@@ -491,6 +493,7 @@ public final class Planner extends BroadcastReceiver {
                 .remove("manualTemperature").remove("manualProfile");
         }
         if (!update.commit()) return false;
+        ReportSessions.planned(context, session, session, newEnd, new org.json.JSONObject());
         note(context, String.format(t(R.string.extended_minutes), minutes), session, newEnd, false);
         scheduleMonitoredEnd(context, session, newEnd, runDeadline(prefs));
         schedule(context);
@@ -685,6 +688,7 @@ public final class Planner extends BroadcastReceiver {
         long end = start + minutes * Schedule.MINUTE;
         if (!prefs.edit().putLong("onceStart", start).putLong("onceEnd", end)
                 .putInt("onceProfile", profile).putBoolean("onceReady", ready).putBoolean("onceHomeOnly", homeOnly).commit()) return false;
+        ReportSessions.planned(context, start, start, end, new org.json.JSONObject());
         note(context, t(R.string.one_off_climate_start_planned));
         WindowAlerts.scheduleOnce(context, start, end);
         schedule(context);
@@ -698,6 +702,7 @@ public final class Planner extends BroadcastReceiver {
     static synchronized void cancelOnce(Context context) {
         var prefs = prefs(context);
         if (prefs.getLong("onceStart", 0) <= System.currentTimeMillis()) return;
+        ReportSessions.finished(context, prefs.getLong("onceStart", 0), System.currentTimeMillis(), "CANCELLED", "USER_CANCELLED");
         prefs.edit().remove("onceStart").remove("onceEnd").commit();
         schedule(context);
         note(context, t(R.string.one_off_climate_start_cancelled));
@@ -766,6 +771,12 @@ public final class Planner extends BroadcastReceiver {
                                   Outcome outcome, StartLedger.Cause cause) {
         var prefs = prefs(context);
         long now = System.currentTimeMillis();
+        if (outcome != null && session > 0) {
+            if (outcome == Outcome.STOPPED || outcome == Outcome.UNCONFIRMED)
+                ReportSessions.event(context, session, now,
+                    outcome == Outcome.STOPPED ? "STOP_REQUESTED" : "ATTEMPT_FAILED", cause == null ? "UNKNOWN" : cause.name());
+            else ReportSessions.finished(context, session, now, outcome.name(), cause == null ? outcome.name() : cause.name());
+        }
         var history = new org.json.JSONArray();
         try {
             var newest = new org.json.JSONObject().put("time", now).put("message", message);
@@ -968,6 +979,8 @@ public final class Planner extends BroadcastReceiver {
         if (once) update.remove("onceStart").remove("onceEnd");
         update.commit();
         notifyWindowFinished(context, prefs, manual, once, manual ? prefs.getLong("manualFirst", session) : session, end);
+        ReportSessions.finished(context, manual ? prefs.getLong("manualFirst", session) : session,
+            now, "UNCONFIRMED", "NO_FINAL_STATUS");
     }
 
     private static void scheduleMonitoredEnd(Context context, long session, long end, long due) {
@@ -982,6 +995,9 @@ public final class Planner extends BroadcastReceiver {
         boolean manual = session == prefs.getLong("manualFirst", 0) && end == prefs.getLong("manualEnd", 0);
         boolean once = isOnce(prefs, new Schedule.Slot(session, session, end));
         int remaining = remainingCycles(prefs);
+        ReportSessions.finished(context, session, System.currentTimeMillis(),
+            verifiedOff && remaining == 0 ? "COMPLETED" : "UNCONFIRMED",
+            verifiedOff && remaining == 0 ? "STATUS_OFF" : "NO_FINAL_STATUS");
         notifyWindowFinished(context, prefs, manual, once, manual ? prefs.getLong("manualFirst", session) : session, end);
         if (!verifiedOff) {
             ClimateEnergy.finish(context, prefs.getLong("lastStart", 0), System.currentTimeMillis(),
@@ -1371,6 +1387,7 @@ public final class Planner extends BroadcastReceiver {
         if (slot != null && slot.session() == prefs.getLong("manualFirst", 0)
                 && slot.end() == prefs.getLong("manualEnd", 0)
                 && (sentAt == 0 || prefs.getLong("confirmedStart", 0) < sentAt)) {
+            ReportSessions.finished(context, slot.session(), System.currentTimeMillis(), "UNCONFIRMED", "START_FAILED");
             update.remove("manualStart").remove("manualFirst").remove("manualEnd")
                 .remove(MANUAL_PARTS);
         }
@@ -1403,7 +1420,8 @@ public final class Planner extends BroadcastReceiver {
             }
         }
         completeWindow(context, session, end);
-        prefs.edit().putLong("manualStopAt", now).apply();
+        prefs.edit().putLong("manualStopAt", now).putLong("reportStopSession", session).apply();
+        if (!sendStop) ReportSessions.finished(context, session, now, "CANCELLED", "USER_CANCELLED");
         if (sendStop) {
             prefs.edit().putLong("cycleEnd", cycle)
                 .putLong("stopVehiclePending", Math.max(cycle, now + CONFIRMATION_GRACE)).commit();
@@ -1427,7 +1445,9 @@ public final class Planner extends BroadcastReceiver {
 
     static synchronized void confirmStop(Context context) {
         var prefs = prefs(context);
+        ReportSessions.finished(context, prefs.getLong("reportStopSession", 0), System.currentTimeMillis(), "STOPPED", "KIA_CONFIRMED");
         var update = prefs.edit().remove("cycleEnd").remove("stopVehiclePending").remove("externalClimateSeen")
+            .remove("reportStopSession")
             .putLong("externalClimateChecked", System.currentTimeMillis());
         if (prefs.contains("stopVehiclePending") && manuallyStopped(prefs)) {
             update.putLong("confirmedManualStopAt", prefs.getLong("manualStopAt", 0));

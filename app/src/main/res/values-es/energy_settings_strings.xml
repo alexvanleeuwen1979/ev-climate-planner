@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="energy_capacity_title">Estimaciones de consumo</string>
+    <string name="energy_capacity_edit">Capacidad útil de la batería (kWh)</string>
+    <string name="energy_capacity_help">Ajusta la capacidad útil del vehículo conectado (10–200 kWh). 64 kWh es una suposición inicial, no una lectura del vehículo. Los cambios se aplican a ciclos nuevos; las estimaciones históricas no cambian.</string>
+    <string name="energy_capacity_confirmed">Capacidad configurada por ti</string>
+    <string name="energy_capacity_assumed">64 kWh supuestos · comprueba las especificaciones del vehículo</string>
+    <string name="energy_capacity_saved">Capacidad guardada para este vehículo. Los ciclos existentes y el historial no cambian.</string>
+    <string name="energy_capacity_invalid">Introduce una capacidad entre 10 y 200 kWh.</string>
+    <string name="energy_capacity_historical_unknown">Capacidad histórica desconocida</string>
+</resources>

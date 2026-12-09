@@ -2,7 +2,7 @@
 <resources>
     <string name="report_title">Usage and results</string>
     <string name="report_intro">See recorded climate time, estimated energy, battery readings and start outcomes.</string>
-    <string name="report_partial">Current period · still in progress. Previous totals cover a full period.</string>
+    <string name="report_partial">Current period · still in progress</string>
     <string name="report_recorded">Recorded data only</string>
     <string name="report_cycles">recorded cycles</string>
     <string name="report_active_days">active days</string>
@@ -21,6 +21,45 @@
     <string name="report_cycle_details">Recorded cycles</string>
     <string name="report_estimated">Estimated energy and duration; not continuous vehicle telemetry</string>
     <string name="report_method">How is this calculated?</string>
-    <string name="report_chart_legend">Estimated climate energy per day. Amber = today (incomplete). Dash = no recorded cycles. Future days are blank.</string>
+    <string name="report_chart_legend">Estimated energy · amber: today · dash: no records.</string>
     <string name="report_no_battery_period">No Kia battery readings recorded in this period.</string>
+    <string name="report_energy_short">Estimated energy</string>
+    <string name="report_runtime">Recorded runtime</string>
+    <string name="report_sessions">Known started sessions</string>
+    <string name="report_quality_none">No energy records</string>
+    <string name="report_quality_mixed">Estimate · historical method partly unknown</string>
+    <string name="report_quality_provisional">Estimate · includes provisional power values</string>
+    <string name="report_quality_learned">Estimate · calibrated model at recording time</string>
+    <string name="report_coverage">Battery data: %1$d/%2$d elapsed days · %3$d readings</string>
+    <string name="report_legacy_count">%1$d older cycle records cannot be assigned to sessions.</string>
+    <string name="report_fair_comparison">Same elapsed period</string>
+    <string name="report_comparison_caution">Current / previous recorded estimate. Missing records are not zero use; no percentage change is inferred.</string>
+    <string name="report_peak_day">Highest recorded day: %1$s · %2$s kWh</string>
+    <string name="report_longest_session">Longest recorded session: %1$s</string>
+    <string name="report_previous_day">Select previous day</string>
+    <string name="report_next_day">Select next day</string>
+    <string name="report_open_day">Open selected day ›</string>
+    <string name="report_session_details">Sessions and data coverage</string>
+    <string name="report_legacy_session">Older cycle · session unknown</string>
+    <string name="report_quality_counts">Recorded cycles: %1$d calibrated · %2$d provisional · %3$d method unknown</string>
+    <string name="report_longest_gap">Longest battery-data gap: %1$s</string>
+    <string name="report_status_completed">Completed</string>
+    <string name="report_status_stopped">Manual stop confirmed</string>
+    <string name="report_status_unlocked">Ended after unlocking</string>
+    <string name="report_status_refused">Request refused</string>
+    <string name="report_status_unconfirmed">Not confirmed</string>
+    <string name="report_status_rule">Skipped by a condition</string>
+    <string name="report_status_unknown">Outcome not recorded</string>
+    <string name="report_planned_range">Planned: %1$s – %2$s</string>
+    <string name="report_actual_range">Confirmed start: %1$s · reported completion: %2$s</string>
+    <string name="report_context_temp">Target %1$s °C · outside %2$s °C</string>
+    <string name="report_status_running">Session in progress</string>
+    <string name="report_status_cancelled">Planning cancelled</string>
+    <string name="report_plan_counts">Planned cycles %1$d · confirmed starts %2$d</string>
+    <string name="report_recorded_context">Profile: %1$s · source: %2$s</string>
+    <string name="report_recorded_connection">Plugged in: %1$s · charging: %2$s</string>
+    <string name="report_current_model">Current model (not historical estimates)</string>
+    <string name="report_yes">Yes</string>
+    <string name="report_no">No</string>
+    <string name="report_battery_short">Kia readings · gaps over 2 h. Charging and driving also change the battery.</string>
 </resources>

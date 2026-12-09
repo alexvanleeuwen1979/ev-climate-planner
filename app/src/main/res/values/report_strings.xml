@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_title">Usage and results</string>
+    <string name="report_intro">See recorded climate time, estimated energy, battery readings and start outcomes.</string>
+    <string name="report_partial">Current period · still in progress. Previous totals cover a full period.</string>
+    <string name="report_recorded">Recorded data only</string>
+    <string name="report_cycles">recorded cycles</string>
+    <string name="report_active_days">active days</string>
+    <string name="report_average">Average per recorded cycle:</string>
+    <string name="report_no_records">No completed cycles recorded. This does not prove there was no use.</string>
+    <string name="report_previous">Previous period</string>
+    <string name="report_estimate_note">Climate energy is an estimate based on recorded duration and average power, not a vehicle energy meter. Historical estimates remain as originally recorded.</string>
+    <string name="report_calibration_samples">calibration samples (current model)</string>
+    <string name="report_daily">Recorded usage by day</string>
+    <string name="report_tap_day">Tap a day for battery readings and individual cycles. Bars share one scale; — means no recorded cycles.</string>
+    <string name="report_outcomes">Start results this month</string>
+    <string name="report_outcome_note">Counts are recorded start outcomes, not unique trips or completed cycles. A retry can add another outcome.</string>
+    <string name="report_measurements">Kia measurements</string>
+    <string name="report_battery_note">Dots are Kia measurements. Gaps over 2 hours are left open. Charging and driving also change the battery level; the difference is not climate consumption.</string>
+    <string name="report_completed_only">Completed recorded cycles only. A running cycle appears after it ends. Cumulative usage resets each day; charging does not subtract from it.</string>
+    <string name="report_cycle_details">Recorded cycles</string>
+    <string name="report_estimated">Estimated energy and duration; not continuous vehicle telemetry</string>
+    <string name="report_method">How is this calculated?</string>
+</resources>

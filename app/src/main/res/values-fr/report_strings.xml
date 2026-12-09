@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_title">Utilisation et résultats</string>
+    <string name="report_intro">Durée enregistrée, énergie estimée, batterie et résultats des démarrages.</string>
+    <string name="report_partial">Période en cours · incomplète. Les totaux précédents couvrent une période complète.</string>
+    <string name="report_recorded">Données enregistrées uniquement</string>
+    <string name="report_cycles">cycles enregistrés</string>
+    <string name="report_active_days">jours actifs</string>
+    <string name="report_average">Moyenne par cycle enregistré :</string>
+    <string name="report_no_records">Aucun cycle terminé enregistré. Cela ne prouve pas une absence d’utilisation.</string>
+    <string name="report_previous">Période précédente</string>
+    <string name="report_estimate_note">Énergie estimée selon la durée et la puissance moyenne, sans compteur du véhicule. Les anciennes estimations restent inchangées.</string>
+    <string name="report_calibration_samples">mesures de calibration (modèle actuel)</string>
+    <string name="report_daily">Utilisation enregistrée par jour</string>
+    <string name="report_tap_day">Touchez un jour pour la batterie et les cycles. Échelle commune ; — signifie aucun cycle enregistré.</string>
+    <string name="report_outcomes">Résultats des démarrages du mois</string>
+    <string name="report_outcome_note">Résultats enregistrés, pas des trajets uniques ni des cycles terminés. Une nouvelle tentative peut ajouter un résultat.</string>
+    <string name="report_measurements">mesures Kia</string>
+    <string name="report_battery_note">Les points sont des mesures Kia. Les trous de plus de 2 heures restent ouverts. Charge et conduite modifient aussi la batterie ; la différence ne mesure pas la climatisation.</string>
+    <string name="report_completed_only">Cycles terminés enregistrés uniquement. Un cycle actif apparaît après sa fin. Le cumul repart chaque jour ; la charge ne le réduit pas.</string>
+    <string name="report_cycle_details">Cycles enregistrés</string>
+    <string name="report_estimated">Énergie et durée estimées ; pas de télémétrie continue</string>
+    <string name="report_method">Comment est-ce calculé ?</string>
+</resources>

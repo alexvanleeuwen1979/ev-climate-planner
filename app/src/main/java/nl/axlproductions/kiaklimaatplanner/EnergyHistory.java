@@ -16,6 +16,17 @@ final class EnergyHistory extends SQLiteOpenHelper {
 
     record Point(long time, double value) {}
     record Day(LocalDate date, double energy, long duration) {}
+    record Cycle(long start, long end, double energy, long duration) {}
+
+    List<Cycle> cycles(LocalDate first, LocalDate end) {
+        var result = new ArrayList<Cycle>();
+        try (var rows = getReadableDatabase().rawQuery(
+                "SELECT MIN(begin), MAX(end), SUM(energy), SUM(duration) FROM cycle_day WHERE day >= ? AND day < ? GROUP BY cycle ORDER BY MIN(begin)",
+                new String[]{first.toString(), end.toString()})) {
+            while (rows.moveToNext()) result.add(new Cycle(rows.getLong(0), rows.getLong(1), rows.getDouble(2), rows.getLong(3)));
+        }
+        return result;
+    }
 
     private EnergyHistory(Context context) {
         super(context, "climate_history.db", null, 1);

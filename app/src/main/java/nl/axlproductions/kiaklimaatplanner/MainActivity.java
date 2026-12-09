@@ -79,6 +79,7 @@ public final class MainActivity extends Activity {
     private int selectedMode = -1;
     private Button weeklyAction, skipNext;
     private TextView latestActivity;
+    private TextView reportSummary;
     private final java.util.Map<String, Button> settingsHeadings = new java.util.LinkedHashMap<>();
     private final java.util.Map<String, TextView> settingsSummaries = new java.util.LinkedHashMap<>();
     private final java.util.Map<String, LinearLayout> settingsBodies = new java.util.LinkedHashMap<>();
@@ -229,7 +230,17 @@ public final class MainActivity extends Activity {
             }
             prefs.edit().putBoolean("requireBiometric", checked).apply();
         });
-        var reports = card(sections[3], t(R.string.overview_and_diagnosis));
+        var reportEntry = card(sections[3], t(R.string.report_title));
+        reportEntry.addView(text(t(R.string.report_intro), 14, MUTED, false));
+        reportSummary = EnergyReport.overview(this, reportEntry);
+        addButton(reportEntry, t(R.string.charts_and_overview), true, this::showEnergyReport);
+        var reportGroup = card(sections[3], null);
+        var reports = column();
+        var reportToggle = addButton(reportGroup, t(R.string.overview_and_diagnosis) + "  ›", false, () -> {
+            reports.setVisibility(reports.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        });
+        reports.setVisibility(View.GONE);
+        reportGroup.addView(reports);
         addButton(reports, t(R.string.open_monthly_overview), false, this::showMonth);
         addButton(reports, t(R.string.export_private_log), false, this::choosePrivateLog);
         addButton(reports, t(R.string.support_diagnostic), false, () -> new AlertDialog.Builder(this)
@@ -250,7 +261,6 @@ public final class MainActivity extends Activity {
             .setNeutralButton(t(R.string.status_details_refresh), (dialog, which) -> requestBattery(true))
             .setPositiveButton(t(R.string.close), null).show());
         var energyLog = card(sections[3], t(R.string.climate_consumption));
-        addButton(energyLog, t(R.string.charts_and_overview), false, this::showEnergyReport);
         addButton(energyLog, t(R.string.open_consumption_log), false, this::showEnergyLog);
         var autoBattery = heatingChoice(energyLog, t(R.string.update_battery_every_hour), BatterySampling.enabled(this));
         autoBattery.setOnCheckedChangeListener((view, checked) -> {
@@ -551,6 +561,7 @@ public final class MainActivity extends Activity {
 
     private void showSection(int selected) {
         section = Math.max(0, Math.min(3, selected));
+        if(section == 3 && reportSummary != null) EnergyReport.refreshOverview(this, reportSummary);
         String[] headings = {"Climate Planner", t(R.string.weekly_schedule), t(R.string.settings), t(R.string.cockpit_insight)};
         screenTitle.setText(headings[section]);
         screenDate.setVisibility(section == 0 ? View.VISIBLE : View.GONE);
@@ -1802,10 +1813,12 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void showEnergyReport() {
+    private void showEnergyReport() { showEnergyReport(LocalDate.now(), 0); }
+
+    private void showEnergyReport(LocalDate initialDate, int initialPeriod) {
         var zone = ZoneId.systemDefault();
-        var anchor = new LocalDate[]{LocalDate.now(zone)};
-        int[] period = {0};
+        var anchor = new LocalDate[]{initialDate};
+        int[] period = {initialPeriod};
         boolean[] loaded = {false};
         var page = paddedForm();
         var body = new ScrollView(this);
@@ -1826,17 +1839,25 @@ public final class MainActivity extends Activity {
             radios.addView(option, stackControls() ? new android.widget.RadioGroup.LayoutParams(-1, -2)
                 : new android.widget.RadioGroup.LayoutParams(0, -2, 1));
         }
-        radios.check(ids[0]);
+        radios.check(ids[initialPeriod]);
         var dates = editorRow(page);
         var lines = column();
-        Runnable render = () -> renderEnergyPeriod(lines, anchor[0], period[0], zone);
+        Runnable[] redrawAction = new Runnable[1];
+        Runnable render = () -> EnergyReport.render(this, lines, anchor[0], period[0], zone, day -> {
+            anchor[0] = day;
+            period[0] = 0;
+            radios.check(ids[0]);
+            redrawAction[0].run();
+            body.smoothScrollTo(0, 0);
+        });
         var dateButton = new Button(this);
         var next = new Button(this);
         Runnable redraw = () -> {
             set(dateButton, anchor[0].format(DateTimeFormatter.ofPattern("d MMM yyyy", AppLanguage.locale())));
-            next.setEnabled(anchor[0].isBefore(LocalDate.now(zone)));
+            next.setEnabled(!EnergyReport.end(EnergyReport.first(anchor[0], period[0]), period[0]).isAfter(LocalDate.now(zone)));
             if (loaded[0]) render.run();
         };
+        redrawAction[0] = redraw;
         var previous = addButton(dates, "‹", false, () -> {
             anchor[0] = shiftEnergyDate(anchor[0], period[0], -1);
             redraw.run();
@@ -1878,6 +1899,8 @@ public final class MainActivity extends Activity {
             .setNegativeButton(t(R.string.close), null).create();
         lines.addView(text(t(R.string.loading_overview), 14, MUTED, false));
         dialog.show();
+        if (dialog.getWindow() != null) dialog.getWindow().setLayout(-1, -1);
+        redraw.run();
         SharedPreferences.OnSharedPreferenceChangeListener batteryChanged = (stored, key) -> {
             if ("batteryTime".equals(key)) handler.post(() -> {
                 if (dialog.isShowing() && !isDestroyed() && period[0] == 0) redraw.run();
@@ -1911,64 +1934,6 @@ public final class MainActivity extends Activity {
             case 2 -> date.plusMonths(amount);
             default -> date.plusDays(amount);
         };
-    }
-
-    private void renderEnergyPeriod(LinearLayout page, LocalDate anchor, int period, ZoneId zone) {
-        page.removeAllViews();
-        var history = EnergyHistory.open(this);
-        LocalDate first = switch (period) {
-            case 1 -> anchor.minusDays(anchor.getDayOfWeek().getValue() - 1);
-            case 2 -> anchor.withDayOfMonth(1);
-            default -> anchor;
-        };
-        LocalDate end = shiftEnergyDate(first, period, 1);
-        var days = history.days(first, end);
-        double energy = 0;
-        long duration = 0;
-        for (var day : days) {
-            energy += day.energy();
-            duration += day.duration();
-        }
-        String range = period == 0 ? first.format(DateTimeFormatter.ofPattern("EEEE d MMMM", AppLanguage.locale()))
-            : period == 1 ? first.format(DateTimeFormatter.ofPattern("d MMM", AppLanguage.locale())) + " – "
-                + end.minusDays(1).format(DateTimeFormatter.ofPattern("d MMM", AppLanguage.locale()))
-                : first.format(DateTimeFormatter.ofPattern("MMMM yyyy", AppLanguage.locale()));
-        var heading = text(range, 16, INK, true);
-        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
-        page.addView(heading);
-        page.addView(text(t(R.string.estimated_climate_consumption) + EnergyChart.format(energy) + " kWh · " + minutes(duration), 15, ACCENT, true));
-        if (period != 0) {
-            var today = LocalDate.now(zone);
-            for (var day : days) {
-                if (day.date().isAfter(today)) break;
-                var row = editorRow(page);
-                var date = text(day.date().format(DateTimeFormatter.ofPattern("EEE d MMM", AppLanguage.locale())), 14, MUTED, false);
-                row.addView(date, new LinearLayout.LayoutParams(0, -2, 1));
-                var amount = text(EnergyChart.format(day.energy()) + " kWh", 14, INK, true);
-                row.addView(amount);
-                row.setPadding(0, dp(7), 0, dp(7));
-                divider(page);
-            }
-            return;
-        }
-        var battery = history.batteryChart(anchor, zone);
-        page.addView(text(t(R.string.traction_battery_2), 16, INK, true));
-        if (battery.isEmpty()) {
-            page.addView(text(t(R.string.no_kia_battery_measurement_on_this), 14, MUTED, false));
-        } else {
-            var firstPoint = battery.get(0);
-            var lastPoint = battery.get(battery.size() - 1);
-            page.addView(text(dashboardPercentage(firstPoint.value()) + t(R.string.om) + format(firstPoint.time(), "HH:mm")
-                + (battery.size() > 1 ? " → " + dashboardPercentage(lastPoint.value()) + t(R.string.om) + format(lastPoint.time(), "HH:mm")
-                : t(R.string.one_measurement)), 14, MUTED, false));
-            page.addView(new EnergyChart(this, battery, anchor, zone, true), -1, dp(152));
-        }
-        page.addView(text(BatterySampling.enabled(this) ? t(R.string.measuring_points_for_kia_status_updates)
-            : t(R.string.measuring_points_for_a_kia_status), 13, MUTED, false));
-        page.addView(text(t(R.string.cumulative_climate_consumption_kwh), 16, INK, true));
-        if (duration == 0) page.addView(text(t(R.string.no_recorded_climate_cycles), 14, MUTED, false));
-        page.addView(new EnergyChart(this, history.cumulativeChart(anchor, zone, System.currentTimeMillis()), anchor, zone, false),
-            -1, dp(152));
     }
 
     private void showEnergyLog() {
@@ -2396,25 +2361,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showMonth(java.time.YearMonth month) {
-        var window = StartLedger.summary(this, month);
-        String message = t(R.string.confirmed) + window.confirmed() + t(R.string.skipped) + window.skipped() + t(R.string.failed)
-            + window.failed() + (window.common().isEmpty() ? "" : t(R.string.most_common_cause)
-                + window.common() + " (" + window.commonCount() + ")");
-        double usage = 0;
-        var energy = ClimateEnergy.log(this);
-        for (int index = 0; index < energy.length(); index++) {
-            var entry = energy.optJSONObject(index);
-            if (entry != null && entry.optLong("start") > 0 && month.equals(StartLedger.month(entry.optLong("start"))))
-                usage += entry.optDouble("estimate", 0);
-        }
-        message += t(R.string.estimated_climate_consumption_2) + decimal(usage) + " kWh";
-        var dialog = new AlertDialog.Builder(this).setTitle(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", AppLanguage.locale())))
-            .setMessage(message).setPositiveButton(t(R.string.close), null);
-        if (month.isAfter(java.time.YearMonth.now().minusMonths(12)))
-            dialog.setNegativeButton(t(R.string.last_month), (windowDialog, choice) -> showMonth(month.minusMonths(1)));
-        if (month.isBefore(java.time.YearMonth.now()))
-            dialog.setNeutralButton(t(R.string.next_month), (windowDialog, choice) -> showMonth(month.plusMonths(1)));
-        dialog.show();
+        showEnergyReport(month.atDay(1), 2);
     }
 
     private void choosePrivateLog() {

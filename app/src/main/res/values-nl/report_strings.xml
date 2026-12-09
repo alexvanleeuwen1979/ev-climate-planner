@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_title">Gebruik en resultaten</string>
+    <string name="report_intro">Bekijk geregistreerde klimaattijd, geschat verbruik, accumetingen en startresultaten.</string>
+    <string name="report_partial">Lopende periode · nog niet compleet. Vorige totalen betreffen een volledige periode.</string>
+    <string name="report_recorded">Alleen geregistreerde gegevens</string>
+    <string name="report_cycles">geregistreerde cyclussen</string>
+    <string name="report_active_days">actieve dagen</string>
+    <string name="report_average">Gemiddeld per geregistreerde cyclus:</string>
+    <string name="report_no_records">Geen afgeronde cyclussen geregistreerd. Dit bewijst niet dat er geen gebruik was.</string>
+    <string name="report_previous">Vorige periode</string>
+    <string name="report_estimate_note">Klimaatverbruik is berekend uit geregistreerde duur en gemiddeld vermogen; het is geen energiemeter van de auto. Eerdere schattingen blijven zoals ze zijn vastgelegd.</string>
+    <string name="report_calibration_samples">kalibratiemetingen (huidig model)</string>
+    <string name="report_daily">Geregistreerd gebruik per dag</string>
+    <string name="report_tap_day">Tik op een dag voor accuverloop en afzonderlijke cyclussen. Balken gebruiken dezelfde schaal; — betekent geen geregistreerde cyclussen.</string>
+    <string name="report_outcomes">Startresultaten deze maand</string>
+    <string name="report_outcome_note">Dit zijn geregistreerde startresultaten, geen unieke ritten of afgeronde cyclussen. Een nieuwe poging kan een extra resultaat opleveren.</string>
+    <string name="report_measurements">Kia-metingen</string>
+    <string name="report_battery_note">Punten zijn Kia-metingen. Gaten van meer dan 2 uur blijven open. Laden en rijden veranderen de accustand ook; het verschil is geen klimaatverbruik.</string>
+    <string name="report_completed_only">Alleen afgeronde, geregistreerde cyclussen. Een lopende cyclus verschijnt na afloop. Cumulatief verbruik begint elke dag opnieuw; laden trekt er niets van af.</string>
+    <string name="report_cycle_details">Geregistreerde cyclussen</string>
+    <string name="report_estimated">Geschat verbruik en duur; geen continue voertuigmeting</string>
+    <string name="report_method">Hoe is dit berekend?</string>
+</resources>

@@ -66,6 +66,7 @@ final class EnergyChart extends View {
             float x = x(point.time(), from, until, left, right);
             float y = bottom - (bottom - top) * (float) point.value() / maximum;
             if (index == 0) path.moveTo(x, y);
+            else if (battery && point.time() - points.get(index - 1).time() > 2 * ClimateEnergy.HOUR) path.moveTo(x, y);
             else path.lineTo(x, y);
         }
         paint.setColor(accent);

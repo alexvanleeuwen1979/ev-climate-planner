@@ -25,7 +25,10 @@ public final class RuntimeCheck extends Instrumentation {
             Context context = getTargetContext();
             if (!Build.PRODUCT.contains("sdk_gphone")) throw new AssertionError("Emulator test only");
             AppLanguage.select(context, "english-profiles".equals(phase) || "release-improvements".equals(phase) ? 1 : 0);
-            if ("battery-guard".equals(phase)) {
+            if ("energy-report".equals(phase)) {
+                EnergyReportCheck.run(this, context);
+                results.putString("stream", "\nEnergy report totals, midnight split, deduplication, empty days and three report screens passed.\n");
+            } else if ("battery-guard".equals(phase)) {
                 BatteryGuardCheck.run(context);
                 results.putString("stream", "\nBattery guard and manual refresh regression checks passed.\n");
             } else if ("cockpit-ui".equals(phase)) {

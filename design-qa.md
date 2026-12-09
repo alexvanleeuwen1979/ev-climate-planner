@@ -35,3 +35,7 @@ Debug/release builds and release lint completed. Unit-test task reports no JVM s
 ## 0.6.3 follow-up review
 
 Reviewed compact idle, active countdown, checking/waiting stages and settings summaries at normal and 1.3 font scale. No clipped primary controls found. Added 8 dp gap between next-appointment actions; corrected the minimum-battery summary to strict greater-than. Mode selection shows relevant actions without opening a dialog. Actual progress keys clear after failure, and checking/waiting stages hide countdowns. Nine synthetic-data captures refreshed in docs/screenshots. Release build/lint, battery guard, feature/readiness checks and UI fixtures passed. Feature notification test requires Android notification permission; rerun passed after granting it on the emulator. No live climate commands or physical watch tests were performed.
+
+## 0.6.4 reporting review
+
+Replaced the small text-only monthly summary with the shared day/week/month report. Reviewed real Samsung readings privately and synthetic emulator captures publicly. Day selection from a weekly bar, scrolling, period navigation and large-text layouts were checked. Calculation notes are collapsed so charts appear earlier. Diagnostics are collapsed on Insights, with current period totals at the top. Missing records are distinct from zero energy, battery gaps over two hours are unconnected, and current periods are labelled incomplete. Focused arithmetic tests verify midnight allocation and deduplication. No user device screenshots are published.

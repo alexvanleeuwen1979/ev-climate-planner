@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_title">Nutzung und Ergebnisse</string>
+    <string name="report_intro">Klimadauer, geschätzte Energie, Akkumessungen und Startergebnisse.</string>
+    <string name="report_partial">Laufender Zeitraum · noch unvollständig. Vorherige Summen gelten für einen vollständigen Zeitraum.</string>
+    <string name="report_recorded">Nur erfasste Daten</string>
+    <string name="report_cycles">erfasste Zyklen</string>
+    <string name="report_active_days">aktive Tage</string>
+    <string name="report_average">Durchschnitt je erfasstem Zyklus:</string>
+    <string name="report_no_records">Keine abgeschlossenen Zyklen erfasst. Dies beweist keine Nichtnutzung.</string>
+    <string name="report_previous">Vorheriger Zeitraum</string>
+    <string name="report_estimate_note">Klimaenergie wird aus Dauer und Durchschnittsleistung geschätzt, nicht am Fahrzeug gemessen. Frühere Schätzungen bleiben unverändert.</string>
+    <string name="report_calibration_samples">Kalibrierproben (aktuelles Modell)</string>
+    <string name="report_daily">Erfasste Nutzung pro Tag</string>
+    <string name="report_tap_day">Tag antippen für Akkuwerte und Zyklen. Einheitliche Balkenskala; — bedeutet keine erfassten Zyklen.</string>
+    <string name="report_outcomes">Startergebnisse dieses Monats</string>
+    <string name="report_outcome_note">Erfasste Startergebnisse, keine eindeutigen Fahrten oder abgeschlossenen Zyklen. Ein erneuter Versuch kann ein weiteres Ergebnis erzeugen.</string>
+    <string name="report_measurements">Kia-Messungen</string>
+    <string name="report_battery_note">Punkte sind Kia-Messungen. Lücken über 2 Stunden bleiben offen. Laden und Fahren verändern den Akkustand ebenfalls; die Differenz ist kein Klimaverbrauch.</string>
+    <string name="report_completed_only">Nur abgeschlossene, erfasste Zyklen. Laufende Zyklen erscheinen nach Ende. Die Summe beginnt täglich neu; Laden wird nicht abgezogen.</string>
+    <string name="report_cycle_details">Erfasste Zyklen</string>
+    <string name="report_estimated">Geschätzte Energie und Dauer; keine kontinuierliche Telemetrie</string>
+    <string name="report_method">Wie wird das berechnet?</string>
+</resources>

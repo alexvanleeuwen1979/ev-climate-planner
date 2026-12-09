@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audit_last_on">Last known: active</string>
+    <string name="audit_last_off">Last known: off</string>
+    <string name="audit_paused_slots">Configured · weekly schedule paused</string>
+    <string name="audit_weekly_help">Repeats every week. Day switches retain your choices when the weekly schedule is paused.</string>
+    <string name="audit_general">General (automatic)</string>
+    <string name="audit_ready_help">Estimated timing. Kia confirmation or request limits can delay the start and completion.</string>
+    <string name="audit_more_duration">Other duration</string>
+    <string name="audit_profile_help">An explicit time-slot profile takes priority. Otherwise the seasonal profile applies, then the general profile. Standard heating is used when no profile is selected.</string>
+    <string name="audit_rules_help">The battery guard also applies to manual starts. Comfort and home conditions are checked for the applicable scheduled start.</string>
+    <string name="audit_configured">Configured</string>
+    <string name="audit_requirements">Action required before starting</string>
+    <string name="audit_refresh_done">Status check completed</string>
+    <string name="audit_refreshing">Checking vehicle status…</string>
+    <string name="audit_ready_checks">Before starting: battery and applicable conditions are checked.</string>
+    <string name="audit_notifications_state">Android notifications</string>
+    <string name="audit_conditions">Start conditions</string>
+    <string name="audit_vehicle_group">Vehicle &amp; connection</string>
+    <string name="audit_planning_group">Planning &amp; conditions</string>
+    <string name="audit_data_group">Data &amp; app</string>
+    <string name="audit_backup_scope">Includes weekly time slots, profiles and default heating. Excludes account credentials, location, notification preferences and history.</string>
+    <string name="audit_watch_delivery">Watch delivery also depends on Samsung notification forwarding. Use the test notification to verify it.</string>
+    <string name="audit_event_request">Request</string>
+    <string name="audit_event_confirmed">Kia confirmed</string>
+    <string name="audit_event_status">Status check</string>
+    <string name="audit_event_error">Problem</string>
+    <string name="audit_duration_hours">%1$d h %2$d min</string>
+</resources>

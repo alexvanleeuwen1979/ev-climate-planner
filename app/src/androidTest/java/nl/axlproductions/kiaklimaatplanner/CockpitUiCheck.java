@@ -179,8 +179,18 @@ final class CockpitUiCheck {
             });
             settle(test);
             capture(test, context, "cockpit-weekly");
+            test.runOnMainSync(()->{
+                ((android.widget.Switch)field(screen,"enabled")).setChecked(false);
+                invoke(screen,"refreshWindows");
+                var selectors=(android.widget.Button[])field(screen,"daySelectors");
+                if(Build.VERSION.SDK_INT>=30 && !selectors[selected].getStateDescription().toString().contains(AppLanguage.t(R.string.audit_paused_slots)))
+                    throw new AssertionError("Configured paused day has no accessible paused state");
+            });
+            settle(test);capture(test,context,"cockpit-weekly-paused");
+            test.runOnMainSync(()->((android.widget.Switch)field(screen,"enabled")).setChecked(true));
             test.runOnMainSync(() -> ((android.widget.Button[][])field(screen, "windowButtons"))[selected][0].performClick());
             settle(test);
+            capture(test,context,"cockpit-slot-editor");
             test.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             settle(test);
             test.runOnMainSync(() -> {

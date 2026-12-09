@@ -16,6 +16,9 @@ final class StatusDetails {
         long time = reading.optLong("time", 0);
         if (time <= 0 || time > System.currentTimeMillis() + 5_000
                 || time < p.getLong("doorsMeasuredAt", 0)) return;
+        Boolean climate = KiaCloud.climateActive(reading);
+        if (climate != null && time >= p.getLong("climateObservedAt", 0))
+            p.edit().putBoolean("climateObservedOn", climate).putLong("climateObservedAt", time).apply();
         if (reading.opt("locked") instanceof Boolean locked)
             p.edit().putBoolean("doorsLocked", locked).putLong("doorsMeasuredAt", time).apply();
     }

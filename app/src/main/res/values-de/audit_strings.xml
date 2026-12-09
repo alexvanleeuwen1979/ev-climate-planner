@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audit_last_on">Zuletzt bekannt: aktiv</string>
+    <string name="audit_last_off">Zuletzt bekannt: aus</string>
+    <string name="audit_paused_slots">Eingerichtet · Wochenplan pausiert</string>
+    <string name="audit_weekly_help">Wiederholt sich jede Woche. Tagesschalter behalten die Auswahl bei pausiertem Wochenplan.</string>
+    <string name="audit_general">Allgemein (automatisch)</string>
+    <string name="audit_ready_help">Geschätzte Zeiten. Kia-Bestätigung oder Anfragelimits können Start und Ende verzögern.</string>
+    <string name="audit_more_duration">Andere Dauer</string>
+    <string name="audit_profile_help">Ein eigenes Zeitfensterprofil hat Vorrang. Sonst gilt das Saisonprofil, danach das allgemeine Profil. Ohne Profil gilt die Standardheizung.</string>
+    <string name="audit_rules_help">Die Akkugrenze gilt auch für manuelle Starts. Komfort- und Standortbedingungen werden beim jeweiligen geplanten Start geprüft.</string>
+    <string name="audit_configured">Eingerichtet</string>
+    <string name="audit_requirements">Vor dem Start erforderlich</string>
+    <string name="audit_refresh_done">Statusprüfung abgeschlossen</string>
+    <string name="audit_refreshing">Fahrzeugstatus wird geprüft…</string>
+    <string name="audit_ready_checks">Vor dem Start werden Akku und geltende Bedingungen geprüft.</string>
+    <string name="audit_notifications_state">Android-Benachrichtigungen</string>
+    <string name="audit_conditions">Startbedingungen</string>
+    <string name="audit_vehicle_group">Fahrzeug und Verbindung</string>
+    <string name="audit_planning_group">Planung und Bedingungen</string>
+    <string name="audit_data_group">Daten und App</string>
+    <string name="audit_backup_scope">Enthält Wochenzeitfenster, Profile und Standardheizung. Ohne Zugangsdaten, Standort, Benachrichtigungseinstellungen und Verlauf.</string>
+    <string name="audit_watch_delivery">Die Zustellung an die Watch hängt auch von der Samsung-Weiterleitung ab. Mit der Testbenachrichtigung prüfen.</string>
+    <string name="audit_event_request">Anfrage</string>
+    <string name="audit_event_confirmed">Kia bestätigt</string>
+    <string name="audit_event_status">Statusprüfung</string>
+    <string name="audit_event_error">Problem</string>
+    <string name="audit_duration_hours">%1$d Std. %2$d Min.</string>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audit_last_on">Dernier état : actif</string>
+    <string name="audit_last_off">Dernier état : arrêté</string>
+    <string name="audit_paused_slots">Configuré · programme hebdomadaire en pause</string>
+    <string name="audit_weekly_help">Se répète chaque semaine. Les choix des jours sont conservés pendant la pause.</string>
+    <string name="audit_general">Général (automatique)</string>
+    <string name="audit_ready_help">Horaires estimés. La confirmation Kia ou les limites de requêtes peuvent retarder le début et la fin.</string>
+    <string name="audit_more_duration">Autre durée</string>
+    <string name="audit_profile_help">Le profil du créneau est prioritaire, puis le profil saisonnier, puis le profil général. Sans profil, le chauffage standard est utilisé.</string>
+    <string name="audit_rules_help">La limite de batterie s’applique aussi aux démarrages manuels. Les conditions de confort et de domicile sont vérifiées pour le démarrage programmé concerné.</string>
+    <string name="audit_configured">Configuré</string>
+    <string name="audit_requirements">Action requise avant le démarrage</string>
+    <string name="audit_refresh_done">Vérification terminée</string>
+    <string name="audit_refreshing">Vérification du véhicule…</string>
+    <string name="audit_ready_checks">Avant le démarrage : vérification de la batterie et des conditions applicables.</string>
+    <string name="audit_notifications_state">Notifications Android</string>
+    <string name="audit_conditions">Conditions de démarrage</string>
+    <string name="audit_vehicle_group">Véhicule et connexion</string>
+    <string name="audit_planning_group">Planification et conditions</string>
+    <string name="audit_data_group">Données et application</string>
+    <string name="audit_backup_scope">Inclut les créneaux hebdomadaires, les profils et le chauffage standard. Exclut les identifiants, la position, les préférences de notification et l’historique.</string>
+    <string name="audit_watch_delivery">La réception sur la montre dépend aussi du transfert Samsung. Vérifiez avec la notification de test.</string>
+    <string name="audit_event_request">Demande</string>
+    <string name="audit_event_confirmed">Kia confirmé</string>
+    <string name="audit_event_status">Vérification</string>
+    <string name="audit_event_error">Problème</string>
+    <string name="audit_duration_hours">%1$d h %2$d min</string>
+</resources>

@@ -44,6 +44,8 @@ final class ClimateTimeline extends View {
         invalidate();
     }
 
+    void advanceTo(long now) { this.now=now; invalidate(); }
+
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (end <= start) return;

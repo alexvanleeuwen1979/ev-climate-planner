@@ -29,7 +29,8 @@ final class KiaCloud {
                 }
             }
             KiaSessionStore.save(context, session.toString());
-            Planner.prefs(context).edit().putString("kiaModel", response.getString("model"))
+            Planner.prefs(context).edit().remove("climateObservedAt").remove("climateObservedOn")
+                .putString("kiaModel", response.getString("model"))
                 .remove("cloudNeedsLink").commit();
             BatterySampling.updateSchedule(context);
         }
@@ -203,8 +204,8 @@ final class KiaCloud {
     }
 
     private static void startNote(Context context, Schedule.Slot slot, String message, boolean confirmed) {
-        if (slot == null) Planner.note(context, message);
-        else Planner.note(context, message, slot.session(), slot.end(), confirmed);
+        Planner.note(context,message,slot==null?0:slot.session(),slot==null?0:slot.end(),confirmed,null,null,
+            confirmed?Planner.Event.CONFIRMATION:Planner.Event.REQUEST);
     }
 
     static void startProblem(Context context, Schedule.Slot slot, long attemptedAt, String message,
@@ -247,9 +248,9 @@ final class KiaCloud {
             if ("SUCCESS".equals(result)) {
                 ClimateEnergy.finish(context, 0, System.currentTimeMillis(), ClimateEnergy.End.MANUAL, null);
                 Planner.confirmStop(context);
-                Planner.note(context, t(R.string.kia_confirms_climate_control_stopped));
+                Planner.event(context, t(R.string.kia_confirms_climate_control_stopped),Planner.Event.CONFIRMATION);
             } else {
-                Planner.note(context, t(R.string.kia_does_not_confirm_the_stop));
+                Planner.event(context, t(R.string.kia_does_not_confirm_the_stop),Planner.Event.ERROR);
                 ExtensionReminder.stopResult(context, false);
             }
         } catch (Exception error) {
@@ -360,7 +361,7 @@ final class KiaCloud {
         }
     }
 
-    private static Boolean climateActive(JSONObject reading) {
+    static Boolean climateActive(JSONObject reading) {
         return reading.opt("climate") instanceof Boolean active ? active : null;
     }
 
@@ -481,11 +482,13 @@ final class KiaCloud {
         String requestKey = requested ? "lastManualKiaRequest" : "lastDashboardKiaRequest";
         long last = prefs.getLong(requestKey, 0);
         if (last > 0 && last <= now && now - last < Schedule.MINUTE) {
-            return requested ? t(R.string.last_status_shown_you_can_refresh) : null;
+            return requested ? t(R.string.next_manual_status_check_from)
+                + java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault())
+                    .format(java.time.Instant.ofEpochMilli(last+Schedule.MINUTE)) : null;
         }
         prefs.edit().putLong(requestKey, now).apply();
         readBattery(context, requested);
-        return null;
+        return prefs.getLong("statusTime",0)>=now ? prefs.getString("status",null) : null;
     }
 
     private static String refreshWhilePaused(Context context, android.content.SharedPreferences prefs, long now) {
@@ -571,8 +574,8 @@ final class KiaCloud {
                     Planner.rememberExternalClimate(context, time, active);
                 }
                 if (force) {
-                    Planner.note(context, !fresh ? t(R.string.climate_control_kia_does_not_provide)
-                        : active ? t(R.string.climate_control_active_according_to_kia) : t(R.string.climate_control_off_according_to_kia));
+                    Planner.event(context, !fresh ? t(R.string.climate_control_kia_does_not_provide)
+                        : active ? t(R.string.climate_control_active_according_to_kia) : t(R.string.climate_control_off_according_to_kia),Planner.Event.STATUS);
                 }
             }
         } catch (Exception error) {
@@ -581,7 +584,7 @@ final class KiaCloud {
                 return;
             }
             if (hourly) return;
-            Planner.note(context, t(R.string.failed_to_get_battery_percentage_the));
+            Planner.event(context, t(R.string.failed_to_get_battery_percentage_the),Planner.Event.ERROR);
             if (force) Planner.note(context, t(R.string.climate_control_refresh_failed) + diagnostic(error) + ").");
         } finally {
             var state = Planner.prefs(context);

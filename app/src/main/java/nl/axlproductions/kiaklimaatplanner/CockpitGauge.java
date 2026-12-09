@@ -59,7 +59,7 @@ final class CockpitGauge extends FrameLayout {
         int width = MeasureSpec.getSize(widthSpec);
         int height = MeasureSpec.getSize(heightSpec);
         if (MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED) width = dp(340);
-        int compactSize=getResources().getConfiguration().fontScale>=1.35f ? 270 : 230;
+        int compactSize=getResources().getConfiguration().fontScale>=1.2f ? 230 : 180;
         int size = compact ? Math.min(width,dp(compactSize)) : width;
         if (MeasureSpec.getMode(heightSpec) != MeasureSpec.UNSPECIFIED && height > 0) {
             size = Math.min(size, height);

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audit_last_on">Último estado: activo</string>
+    <string name="audit_last_off">Último estado: apagado</string>
+    <string name="audit_paused_slots">Configurado · programación semanal pausada</string>
+    <string name="audit_weekly_help">Se repite cada semana. Los interruptores conservan tus opciones durante la pausa.</string>
+    <string name="audit_general">General (automático)</string>
+    <string name="audit_ready_help">Horarios estimados. La confirmación de Kia o los límites de solicitudes pueden retrasar el inicio y el final.</string>
+    <string name="audit_more_duration">Otra duración</string>
+    <string name="audit_profile_help">Tiene prioridad el perfil del período, después el estacional y después el general. Sin perfil se usa la calefacción estándar.</string>
+    <string name="audit_rules_help">El límite de batería también se aplica al inicio manual. Las condiciones de confort y domicilio se comprueban para el inicio programado correspondiente.</string>
+    <string name="audit_configured">Configurado</string>
+    <string name="audit_requirements">Acción necesaria antes de iniciar</string>
+    <string name="audit_refresh_done">Comprobación completada</string>
+    <string name="audit_refreshing">Comprobando el vehículo…</string>
+    <string name="audit_ready_checks">Antes de iniciar se comprueban la batería y las condiciones aplicables.</string>
+    <string name="audit_notifications_state">Notificaciones de Android</string>
+    <string name="audit_conditions">Condiciones de inicio</string>
+    <string name="audit_vehicle_group">Vehículo y conexión</string>
+    <string name="audit_planning_group">Planificación y condiciones</string>
+    <string name="audit_data_group">Datos y aplicación</string>
+    <string name="audit_backup_scope">Incluye períodos semanales, perfiles y calefacción estándar. Excluye credenciales, ubicación, preferencias de notificaciones e historial.</string>
+    <string name="audit_watch_delivery">La recepción en el reloj depende también del reenvío de Samsung. Verifícalo con la notificación de prueba.</string>
+    <string name="audit_event_request">Solicitud</string>
+    <string name="audit_event_confirmed">Kia confirmado</string>
+    <string name="audit_event_status">Comprobación</string>
+    <string name="audit_event_error">Problema</string>
+    <string name="audit_duration_hours">%1$d h %2$d min</string>
+</resources>

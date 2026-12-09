@@ -130,10 +130,29 @@ public final class MainActivity extends Activity {
     private long lastBatteryRequest;
     private boolean batteryBusy, batteryForce, batteryForcePending;
     private int shownClimateIcon = R.drawable.ic_ui_snow;
+    private TextView effectiveProfile, refreshNotice, notificationState;
+    private long nextPresentationRefresh;
+    private boolean presentationDirty = true;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener presentationListener = (p, key) -> presentationDirty = true;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            refresh();
-            handler.postDelayed(this, 500);
+            long now = System.currentTimeMillis();
+            if (presentationDirty || now >= nextPresentationRefresh) {
+                refresh();
+            } else if (section == 0) {
+                long end = Planner.activeEnd(MainActivity.this, now);
+                long cycleEnd = Planner.cycleEnd(MainActivity.this);
+                if (windowMetric.getVisibility() == View.VISIBLE) set(windowClock, countdown(Math.max(0, end - now)));
+                if (cycleMetric.getVisibility() == View.VISIBLE) set(cycleClock, countdown(Math.max(0, cycleEnd - now)));
+                if (timeline.getVisibility() == View.VISIBLE) timeline.advanceTo(now);
+                long start=prefs.getLong("onceStart",0);
+                if(!Planner.onceActive(prefs,now)) start=prefs.getLong("manualEnd",0)>now?prefs.getLong("manualFirst",0):prefs.getLong("activeSession",0);
+                boolean window=windowMetric.getVisibility()==View.VISIBLE;
+                boolean cycle=cycleMetric.getVisibility()==View.VISIBLE;
+                gauge.setProgress(window && end>start ? Math.max(0,Math.min(1,(float)(end-now)/(end-start)))
+                    : cycle ? Math.max(0,Math.min(1,(float)(cycleEnd-now)/Schedule.INTERVAL)) : 0,window||cycle);
+            }
+            handler.postDelayed(this, 1_000);
         }
     };
 
@@ -204,7 +223,7 @@ public final class MainActivity extends Activity {
         var profiles = card(sections[2], t(R.string.climate_profiles));
         generalProfileSetting = addButton(profiles, "", false, this::chooseGeneralProfile);
         generalProfileSetting.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        profiles.addView(text(t(R.string.applies_to_starts_without_their_own), 13, MUTED, false));
+        profiles.addView(text(t(R.string.audit_profile_help), 13, MUTED, false));
         addButton(profiles, t(R.string.manage_profiles), false, this::manageProfiles);
         addButton(profiles, t(R.string.profiles_per_season), false, this::editSeasons);
 
@@ -217,7 +236,8 @@ public final class MainActivity extends Activity {
         decorate(windshieldSetting, R.drawable.ic_ui_defrost, ACCENT, 20);
         heat.addView(text(t(R.string.windshield_only_in_the_first_cycle), 13, MUTED, false));
         addClimateWeatherSetting(heat);
-        var rules = card(sections[2], t(R.string.conditions_for_planned_takeoffs));
+        var rules = card(sections[2], t(R.string.audit_conditions));
+        rules.addView(text(t(R.string.audit_rules_help),13,MUTED,false));
         addButton(rules, t(R.string.battery_limit_and_comfort_range), false, this::editStartRules);
         addButton(rules, t(R.string.set_home_location), false, this::saveHomeLocation);
         var security = card(sections[2], t(R.string.manual_operation));
@@ -271,6 +291,7 @@ public final class MainActivity extends Activity {
             BatterySampling.updateSchedule(this);
         });
         var backup = card(sections[2], t(R.string.backup_weekly_planning));
+        backup.addView(text(t(R.string.audit_backup_scope),13,MUTED,false));
         addButton(backup, t(R.string.export_schedule), false, () -> openBackup(true));
         addButton(backup, t(R.string.reset_planning), false, () -> openBackup(false));
 
@@ -278,6 +299,7 @@ public final class MainActivity extends Activity {
         var weekLabel = text(format(LocalDate.now().with(java.time.DayOfWeek.MONDAY).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "d MMM")
             + " – " + format(LocalDate.now().with(java.time.DayOfWeek.SUNDAY).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(), "d MMM"), 14, MUTED, false);
         planning.addView(weekLabel);
+        planning.addView(text(t(R.string.audit_weekly_help),12,MUTED,false));
         addDaySelector(planning);
         enabled = new Switch(this);
         enabled.setText(t(R.string.weekly_schedule_enabled));
@@ -313,6 +335,10 @@ public final class MainActivity extends Activity {
 
         LinearLayout notifications = card(sections[2], t(R.string.notifications));
         buildSettings(card(sections[2], "Kia Connect"), notifications);
+        var connectionPanel=(View)settingsBodies.get("Kia Connect").getParent();
+        sections[2].removeView(connectionPanel);sections[2].addView(connectionPanel,0);
+        var energyPanel=(View)energySettings.getParent();sections[2].removeView(energyPanel);sections[2].addView(energyPanel);
+        var backupPanel=(View)backup.getParent();sections[2].removeView(backupPanel);sections[2].addView(backupPanel);
         var languagePanel=(View) language.getParent(); sections[2].removeView(languagePanel); sections[2].addView(languagePanel);
         var support=card(sections[2],t(R.string.cockpit_support));
         addButton(support,t(R.string.support_updates),false,() -> SupportTools.checkForUpdates(this));
@@ -423,6 +449,16 @@ public final class MainActivity extends Activity {
         battery=clockReadout(23); decorate(battery,R.drawable.ic_ui_battery,ACCENT,20); energy.addView(battery);
         batteryMeasured=text("",10,MUTED,false); energy.addView(batteryMeasured);
         divider(dashboard);
+        effectiveProfile=text("",12,MUTED,false);
+        effectiveProfile.setPadding(dp(4),dp(6),dp(4),dp(6));
+        effectiveProfile.setMinHeight(dp(48));effectiveProfile.setFocusable(true);
+        effectiveProfile.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle(t(R.string.climate_profile))
+            .setMessage(climateSummary(Planner.climateOptions(prefs,null,ZoneId.systemDefault()))+"\n\n"+t(R.string.audit_ready_checks)+"\n"+t(R.string.audit_rules_help))
+            .setPositiveButton(t(R.string.close),null).show());
+        dashboard.addView(effectiveProfile);
+        refreshNotice=text("",12,MUTED,false);
+        refreshNotice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        refreshNotice.setVisibility(View.GONE); dashboard.addView(refreshNotice);
         manualButton=addButton(dashboard,t(R.string.start_manually),true,this::manual);
         var actions=new LinearLayout(this); actions.setGravity(Gravity.CENTER_VERTICAL); dashboard.addView(actions,-1,-2);
         stopButton=addButton(actions,t(R.string.stop),true,() -> authenticate(t(R.string.stop_climate),() -> {
@@ -578,6 +614,9 @@ public final class MainActivity extends Activity {
         }
         swipe.setEnabled(section == 0);
         scroll.scrollTo(0, 0);
+        presentationDirty = true;
+        if (section == 1) refreshWindows();
+        if (accountState != null && historyAdapter != null) refresh();
     }
 
     private static boolean isLauncherIntent(Intent opening) {
@@ -636,11 +675,14 @@ public final class MainActivity extends Activity {
         BatterySampling.updateSchedule(this);
         reopeningFromBackground = false;
         handler.removeCallbacks(tick);
+        prefs.registerOnSharedPreferenceChangeListener(presentationListener);
+        presentationDirty = true;
         tick.run();
         requestBattery(false);
     }
 
     @Override protected void onPause() {
+        prefs.unregisterOnSharedPreferenceChangeListener(presentationListener);
         handler.removeCallbacks(tick);
         super.onPause();
     }
@@ -798,25 +840,37 @@ public final class MainActivity extends Activity {
                     String range = slot.duration() == 0 ? t(R.string.not_set)
                         : slot.ready() ? t(R.string.ready_by) + clock(slot.start())
                         : clock(slot.start()) + " – " + endTime(slot.start(), slot.duration());
-                    String heat = "\n" + (slot.profile() >= 0 ? ClimateProfiles.get(prefs, slot.profile()).name()
-                        : slot.heating() == Planner.DEFAULT_HEAT ? generalProfileName() : t(R.string.own_heating));
+                    String heat = "\n" + compactClimateSummary(Planner.resolveClimateOptions(prefs, nextWeeklyTime(day, slot.start(), slot.duration(), slot.ready()),
+                        slot.profile(), slot.heating(), ZoneId.systemDefault()));
                     if (slot.homeOnly()) heat += t(R.string.home_alone);
                     Button button = windowButtons[day][index];
-                    set(button, (slot.duration() == 0 ? t(R.string.time_slot) + (index + 1) + t(R.string.add) : range) + heat);
+                    set(button, (slot.duration() == 0 ? t(R.string.time_slot) + (index + 1) + t(R.string.add) : range + "  ›") + heat);
                     button.setContentDescription(t(R.string.time_slot) + (index + 1) + ", " + range + heat);
                     button.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                        active && slot.enabled() ? slotAccent : null, null, null, null);
+                        active && prefs.getBoolean("enabled",false) && prefs.getLong(WeeklyAdjustment.PAUSE,0)<=System.currentTimeMillis() && slot.enabled() ? slotAccent : null, null, null, null);
                     button.setCompoundDrawablePadding(dp(8));
                 }
                 boolean expanded = dayPanes[day].getVisibility() == View.VISIBLE;
                 String status = !active ? t(R.string.not_active) : times.isEmpty() ? t(R.string.no_active_time_slots)
                     : expanded ? times.size() + (times.size() == 1 ? t(R.string.active_period) : t(R.string.active_time_slots))
                     : String.join(" · ", times);
+                if (active && !times.isEmpty() && (!prefs.getBoolean("enabled",false)
+                        || prefs.getLong(WeeklyAdjustment.PAUSE,0)>System.currentTimeMillis()))
+                    status = times.size()+" · "+t(R.string.audit_paused_slots);
+                boolean pausedConfigured=active && !times.isEmpty() && (!prefs.getBoolean("enabled",false)
+                    || prefs.getLong(WeeklyAdjustment.PAUSE,0)>System.currentTimeMillis());
+                if (pausedConfigured && day!=selectedDay) stylePausedDay(daySelectors[day]);
+                if(Build.VERSION.SDK_INT>=30) daySelectors[day].setStateDescription(pausedConfigured
+                    ?t(R.string.audit_paused_slots):active && !times.isEmpty()?t(R.string.audit_configured):t(R.string.not_active));
+                var date=LocalDate.now().with(java.time.DayOfWeek.MONDAY).plusDays(day);
+                set(daySelectors[day],date.format(DateTimeFormatter.ofPattern("EE",AppLanguage.locale()))+"\n"
+                    +date.getDayOfMonth()+(!times.isEmpty()?" ·":""));
+                daySelectors[day].setContentDescription(DAYS[day]+", "+times.size()+" · "+t(R.string.audit_configured));
                 String dayTitle = DAYS[day];
                 set(dayChevrons[day], expanded ? "⌃" : "⌄");
                 dayCards[day].setBackgroundColor(0x00000000);
                 dayHeaders[day].setCompoundDrawablesRelativeWithIntrinsicBounds(
-                    expanded && active ? slotAccent : null, null, null, null);
+                    expanded && active && prefs.getBoolean("enabled",false) && prefs.getLong(WeeklyAdjustment.PAUSE,0)<=System.currentTimeMillis() ? slotAccent : null, null, null, null);
                 dayHeaders[day].setCompoundDrawablePadding(dp(6));
                 var label = new android.text.SpannableString(dayTitle + "\n" + status);
                 label.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, dayTitle.length(), 0);
@@ -830,6 +884,20 @@ public final class MainActivity extends Activity {
         } finally {
             updatingWeek = false;
         }
+    }
+
+    private void stylePausedDay(Button button) {
+        var halo=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x32d5fa38,0x0dd5fa38});
+        halo.setCornerRadius(dp(18));
+        var rim=new GradientDrawable();rim.setColor(0x243b4d18);rim.setCornerRadius(dp(16));
+        rim.setStroke(dp(1),0x6ad5fa38);
+        var face=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff242e1a,0xff171d16});
+        face.setCornerRadius(dp(14));
+        var layers=new LayerDrawable(new android.graphics.drawable.Drawable[]{halo,rim,face});
+        layers.setLayerInset(1,dp(2),dp(2),dp(2),dp(2));
+        layers.setLayerInset(2,dp(4),dp(4),dp(4),dp(4));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33d5fa38),layers,null));
+        button.setTextColor(0xffdce9b9);
     }
 
     private void copyDay(int source) {
@@ -911,7 +979,7 @@ public final class MainActivity extends Activity {
         duration.setContentDescription(t(R.string.duration_in_minutes));
         addPicker(controls, t(R.string.hour), hour);
         addPicker(controls, t(R.string.minute), minute);
-        addPicker(controls, t(R.string.duration_min), duration);
+        final Runnable[] updateProfile = {() -> {}};
 
         TextView summary = text("", 17, INK, true);
         summary.setPadding(0, dp(4), 0, 0);
@@ -923,11 +991,13 @@ public final class MainActivity extends Activity {
             set(summary, t(R.string.start_at) + clock(Math.floorMod(begin, 1440))
                 + (begin < 0 ? t(R.string.previous_day) : "") + " · " + cycleLabel(minutes)
                 + t(R.string.end) + endTime(begin, minutes));
+            updateProfile[0].run();
         };
         ready.setOnCheckedChangeListener((view, selected) -> showEnd.run());
         hour.setOnValueChangedListener((picker, oldValue, newValue) -> showEnd.run());
         minute.setOnValueChangedListener((picker, oldValue, newValue) -> showEnd.run());
-        duration.setOnValueChangedListener((picker, oldValue, newValue) -> showEnd.run());
+        quickDuration(form, duration, showEnd);
+        form.addView(text(t(R.string.audit_ready_help),12,MUTED,false));
         showEnd.run();
 
         var profile = profilePicker(form, current.profile());
@@ -935,7 +1005,7 @@ public final class MainActivity extends Activity {
         if (!prefs.contains("homeLat")) form.addView(text(t(R.string.first_set_the_home_location_under), 13, MUTED, false));
         Switch useCustomHeat = heatingChoice(form, t(R.string.own_heating_options),
             current.heating() != Planner.DEFAULT_HEAT);
-        TextView heatHint = text(t(R.string.used) + generalProfileName() + t(R.string.from_settings), 14, MUTED, false);
+        TextView heatHint = text("", 13, MUTED, false);
         form.addView(heatHint);
         LinearLayout choices = column();
         form.addView(choices);
@@ -951,8 +1021,18 @@ public final class MainActivity extends Activity {
             boolean custom = !usesProfile && useCustomHeat.isChecked();
             useCustomHeat.setVisibility(usesProfile ? View.GONE : View.VISIBLE);
             choices.setVisibility(custom ? View.VISIBLE : View.GONE);
-            heatHint.setVisibility(usesProfile || custom ? View.GONE : View.VISIBLE);
+            int selectedHeat=custom ? (wheel.isChecked()?Planner.HEAT_WHEEL:0)
+                | (mirrors.isChecked()?Planner.HEAT_MIRRORS:0)
+                | ClimateProfiles.windshieldFlag(selectedWindshield(windshield)) : Planner.DEFAULT_HEAT;
+            set(heatHint,climateSummary(Planner.resolveClimateOptions(prefs,
+                nextWeeklyTime(day,hour.getValue()*60+minute.getValue(),pickedDuration(duration),ready.isChecked()),
+                profile.getSelectedItemPosition()-1,selectedHeat,ZoneId.systemDefault())));
+            heatHint.setVisibility(View.VISIBLE);
         };
+        updateProfile[0]=showHeat;
+        wheel.setOnCheckedChangeListener((v,c)->showHeat.run());
+        mirrors.setOnCheckedChangeListener((v,c)->showHeat.run());
+        windshield.setOnCheckedChangeListener((v,c)->showHeat.run());
         onSelect(profile, showHeat);
         showHeat.run();
         useCustomHeat.setOnCheckedChangeListener((view, checked) -> showHeat.run());
@@ -1148,7 +1228,7 @@ public final class MainActivity extends Activity {
         if (retry && prefs.getLong("lastFailure", 0) == 0) return;
         if (!KiaCloud.linked(this) || KiaCloud.needsLink(this) || !Planner.hasAlarmAccess(this)) {
             if (retry) recoverFailure();
-            else showSection(2);
+            else explainStartRequirements();
             return;
         }
         String key = retry ? "retry" : "previousManual";
@@ -1166,7 +1246,7 @@ public final class MainActivity extends Activity {
         var temperature = temperaturePicker(savedTemperature >= Planner.MIN_TEMP_HALVES ? savedTemperature
             : Planner.climateOptions(prefs, null, ZoneId.systemDefault()).temperature());
         form.addView(temperature, -1, -2);
-        form.addView(text(t(R.string.expensive), 15, MUTED, true));
+        form.addView(text(t(R.string.duration_in_minutes), 15, MUTED, true));
         var quick = new LinearLayout(this);
         quick.setOrientation(stackControls() ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         form.addView(quick, -1, -2);
@@ -1180,7 +1260,9 @@ public final class MainActivity extends Activity {
             int selection = profile.getSelectedItemPosition() - 1;
             int degrees = selection >= 0 ? ClimateProfiles.get(prefs, selection).temperature()
                 : Planner.climateOptions(prefs, null, ZoneId.systemDefault()).temperature();
-            set(profileTemp, t(R.string.target_temperature) + temperatureLabel(override.isChecked() ? temperature.getValue() : degrees));
+            var effective=Planner.resolveClimateOptions(prefs,System.currentTimeMillis(),selection,Planner.DEFAULT_HEAT,ZoneId.systemDefault());
+            set(profileTemp,climateSummary(new Planner.ClimateOptions(effective.profile(),
+                override.isChecked()?temperature.getValue():degrees,effective.heat(),effective.threshold(),effective.customHeat())));
             var timing = Planner.previewManual(this, minutes, System.currentTimeMillis());
             set(preview, timing.firstConflict() > 0 ? t(R.string.overlaps_with) + format(timing.firstConflict(), "EEE HH:mm")
                 + t(R.string.together_until) + format(timing.end(), "EEE HH:mm") : t(R.string.expected_ending) + format(timing.end(), "HH:mm"));
@@ -1240,7 +1322,7 @@ public final class MainActivity extends Activity {
     private void planOnce() {
         selectMode(1);
         if (!KiaCloud.linked(this) || KiaCloud.needsLink(this) || !Planner.hasAlarmAccess(this)) {
-            showSection(2);
+            explainStartRequirements();
             return;
         }
         long saved = prefs.getLong("onceStart", 0);
@@ -1261,13 +1343,16 @@ public final class MainActivity extends Activity {
         var duration = durationPicker(editing ? (int) ((savedEnd - saved) / Schedule.MINUTE) : Schedule.CYCLE_MINUTES, false);
         TextView schedulePreview = text("", 16, INK, true);
         schedulePreview.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        final Runnable[] updateProfile = {() -> {}};
         Runnable showChoice = () -> {
             set(date, choice.start.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", AppLanguage.locale())));
             set(time, (ready.isChecked() ? t(R.string.ready_by_2) : t(R.string.start_time)) + " · "
                 + choice.start.format(DateTimeFormatter.ofPattern("HH:mm", AppLanguage.locale())));
             int minutes = pickedDuration(duration);
             long start = onceStart(choice.start, zone, minutes, ready.isChecked());
-            set(schedulePreview, t(R.string.go) + format(start, "EEE d MMM · HH:mm") + " · " + cycleLabel(minutes));
+            set(schedulePreview, t(R.string.start_at) + format(start, "EEE d MMM · HH:mm") + " · " + cycleLabel(minutes)
+                + "\n" + t(R.string.expected_ending) + format(start+minutes*Schedule.MINUTE,"EEE HH:mm"));
+            updateProfile[0].run();
         };
         date.setOnClickListener(view -> {
             var current = choice.start.toLocalDate();
@@ -1283,13 +1368,19 @@ public final class MainActivity extends Activity {
             showChoice.run();
         }, choice.start.getHour(), choice.start.getMinute(), true).show());
         ready.setOnCheckedChangeListener((view, checked) -> showChoice.run());
-        duration.setOnValueChangedListener((picker, oldValue, newValue) -> showChoice.run());
+
         showChoice.run();
         duration.setContentDescription(t(R.string.duration_in_minutes));
         form.addView(text(t(R.string.duration_in_minutes), 15, MUTED, false));
-        form.addView(duration, -1, -2);
+        quickDuration(form,duration,showChoice);
         form.addView(schedulePreview);
+        form.addView(text(t(R.string.audit_ready_help),12,MUTED,false));
         var profile = profilePicker(form, editing ? prefs.getInt("onceProfile", -1) : -1);
+        var profileSummary=text("",13,MUTED,false);form.addView(profileSummary);
+        updateProfile[0]=()->set(profileSummary,climateSummary(Planner.resolveClimateOptions(prefs,
+            onceStart(choice.start,zone,pickedDuration(duration),ready.isChecked()),profile.getSelectedItemPosition()-1,
+            Planner.DEFAULT_HEAT,zone)));
+        onSelect(profile,updateProfile[0]);updateProfile[0].run();
         var home = heatingChoice(form, t(R.string.only_start_when_the_car_is), editing && prefs.getBoolean("onceHomeOnly", false));
         if (!prefs.contains("homeLat")) form.addView(text(t(R.string.first_set_the_home_location_under), 13, MUTED, false));
         addButton(form, t(R.string.departure_time_from_agenda), false, () -> pickCalendar(selected -> {
@@ -1305,11 +1396,16 @@ public final class MainActivity extends Activity {
         scroll.addView(form);
         var builder = new AlertDialog.Builder(this).setTitle(t(R.string.plan_once)).setView(scroll)
             .setNegativeButton(t(R.string.close), null).setPositiveButton(t(R.string.schedule), null);
-        if (editing) builder.setNeutralButton(t(R.string.clear_schedule), (dialog, button) -> {
-            Planner.cancelOnce(this);
-            refresh();
-        });
         var dialog = builder.create();
+        if (editing) {
+            var clear=addButton(form,t(R.string.clear_schedule),false,()->new AlertDialog.Builder(this)
+                .setTitle(t(R.string.clear_schedule)).setMessage(format(saved,"EEE d MMM HH:mm"))
+                .setNegativeButton(t(R.string.cancel),null)
+                .setPositiveButton(t(R.string.clear),(confirmation,which)->{
+                    Planner.cancelOnce(this);dialog.dismiss();refresh();
+                }).show());
+            clear.setTextColor(CORAL);
+        }
         dialog.setOnShowListener(ignored -> styleDialogAction(dialog).setOnClickListener(view -> {
             duration.clearFocus();
             long start = onceStart(choice.start, zone, pickedDuration(duration), ready.isChecked());
@@ -1337,8 +1433,11 @@ public final class MainActivity extends Activity {
     private void requestBattery(boolean requested) {
         if (!requested && KiaBackoff.paused(this)) return;
         long now = System.currentTimeMillis();
-        if (!KiaCloud.linked(this) || KiaCloud.needsLink(this)
-                || (!requested && now - lastBatteryRequest < 300_000)) return;
+        if (!KiaCloud.linked(this) || KiaCloud.needsLink(this)) {
+            if (requested) showRefreshNotice(t(R.string.link_kia_connect));
+            return;
+        }
+        if (!requested && now - lastBatteryRequest < 300_000) return;
         if (batteryBusy) {
             if (requested && !batteryForce) batteryForcePending = true;
             return;
@@ -1346,6 +1445,7 @@ public final class MainActivity extends Activity {
         lastBatteryRequest = now;
         batteryBusy = true;
         batteryForce = requested;
+        showRefreshNotice(t(R.string.audit_refreshing));
         refresh();
         KiaCloud.WORKER.execute(() -> {
             String result = null;
@@ -1360,7 +1460,7 @@ public final class MainActivity extends Activity {
                     if (isDestroyed()) return;
                     if (pending) requestBattery(true);
                     if (!batteryBusy) swipe.setRefreshing(false);
-                    if (notice != null) Toast.makeText(this, notice, Toast.LENGTH_LONG).show();
+                    if (!pending) showRefreshNotice(notice == null ? t(R.string.audit_refresh_done) : notice);
                     refresh();
                 });
             }
@@ -1387,6 +1487,8 @@ public final class MainActivity extends Activity {
             .show());
         access = text("", 14, MUTED, false);
         accountDetails.addView(access);
+        notificationState=text("",13,INK,true);notifications.addView(notificationState);
+        notifications.addView(text(t(R.string.audit_watch_delivery),12,MUTED,false));
         alertToggle(notifications, t(R.string.end_of_period), "notifyWindowEnd");
         alertToggle(notifications, t(R.string.readiness_setting), "notifyPreflight");
         alertToggle(notifications, t(R.string.extension_reminder_setting), "notifyExtension");
@@ -1537,8 +1639,7 @@ public final class MainActivity extends Activity {
 
     private android.widget.Spinner profilePicker(LinearLayout form, int selected) {
         String[] names = new String[ClimateProfiles.COUNT + 1];
-        int active = ClimateRules.profile(prefs, System.currentTimeMillis(), ZoneId.systemDefault());
-        names[0] = t(R.string.general) + (active < 0 ? t(R.string.standard_heating) : ClimateProfiles.get(prefs, active).name());
+        names[0] = t(R.string.audit_general);
         for (int index = 0; index < ClimateProfiles.COUNT; index++) {
             names[index + 1] = ClimateProfiles.get(prefs, index).name();
         }
@@ -2558,6 +2659,14 @@ public final class MainActivity extends Activity {
     }
 
     private void refresh() {
+        presentationDirty = false;
+        long presentationNow = System.currentTimeMillis();
+        nextPresentationRefresh = presentationNow + 15_000;
+        long deadline = Planner.cycleEnd(this);
+        if (deadline > presentationNow) nextPresentationRefresh = Math.min(nextPresentationRefresh, deadline);
+        long windowDeadline = Planner.activeEnd(this, presentationNow);
+        if (windowDeadline > presentationNow) nextPresentationRefresh = Math.min(nextPresentationRefresh, windowDeadline);
+        if (section == 1) refreshWindows();
         if (screenDate != null) set(screenDate, format(System.currentTimeMillis(), "EEE d MMM") + "\n" + format(System.currentTimeMillis(), "HH:mm"));
         boolean linked = KiaCloud.linked(this);
         boolean needsLink = KiaCloud.needsLink(this);
@@ -2583,11 +2692,20 @@ public final class MainActivity extends Activity {
         boolean external = linked && Planner.externalClimateActive(prefs, now);
         boolean awaiting = Planner.awaitingConfirmation(this, now);
         boolean unconfirmed = prefs.getLong("unconfirmedHold", 0) > now;
+        long observationAt = prefs.getLong("climateObservedAt", 0);
+        var observation = CockpitState.observation(observationAt, prefs.getBoolean("climateObservedOn", false), now);
+        String observedLabel = switch (observation) {
+            case FRESH_ON -> t(R.string.climate_active);
+            case FRESH_OFF -> t(R.string.climate_off);
+            case STALE_ON -> t(R.string.audit_last_on);
+            case STALE_OFF -> t(R.string.audit_last_off);
+            case UNKNOWN -> t(R.string.climate_status_unknown);
+        };
         set(overall, manualStop && (stopPending || KiaStartService.stopInProgress())
             ? (KiaStartService.stopInProgress() ? t(R.string.stopping_climate) : t(R.string.stop_not_attached))
             : running || vehicleStillOn ? t(R.string.climate_active) : awaiting ? t(R.string.wait_for_kia)
             : external ? t(R.string.climate_control_already_active)
-            : unconfirmed ? t(R.string.climate_status_unknown) : end > now ? t(R.string.period_active) : t(R.string.climate_off));
+            : unconfirmed ? t(R.string.climate_status_unknown) : end > now ? t(R.string.period_active) : observedLabel);
         boolean ownClimate = running || vehicleStillOn;
         boolean activeClimate = ownClimate || (external && !stopPending && !awaiting);
         var temperature = ClimateIndicator.read(prefs, now, ownClimate);
@@ -2614,12 +2732,16 @@ public final class MainActivity extends Activity {
         double defaultTarget = Planner.climateOptions(prefs, null, ZoneId.systemDefault()).temperature() / 2.0;
         double target = activeClimate ? temperature.target() : defaultTarget;
         set(targetTemperature, t(R.string.set) + dashboardTemperature(target));
+        set(effectiveProfile, compactClimateSummary(Planner.climateOptions(prefs, null, ZoneId.systemDefault()))+"  ›");
+        effectiveProfile.setVisibility(activeClimate || awaiting ? View.GONE : View.VISIBLE);
         set(statusDetail, external && !running && !awaiting && !stopPending ? t(R.string.remaining_time_unknown)
             : activeClimate ? switch(temperature.mode()) {
                 case HEATING -> t(R.string.probably_heating);
                 case COOLING -> t(R.string.probably_refrigerate);
                 case UNKNOWN -> t(R.string.heating_or_cooling_unknown);
             } : "");
+        if (!activeClimate && !awaiting && !stopPending && observation != CockpitState.Observation.UNKNOWN)
+            set(statusDetail, "Kia · " + format(observationAt, "d MMM HH:mm"));
         if(checkingStart) set(statusDetail,"");
         statusDetail.setVisibility(statusDetail.length() == 0 ? View.GONE : View.VISIBLE);
         boolean showWindow = !manualStop && end > now && Planner.hasConfirmedWindow(this, end);
@@ -2655,7 +2777,7 @@ public final class MainActivity extends Activity {
         int planned = Schedule.cycleCount(prefs.getLong("activeSession",0),prefs.getLong("activeEnd",0));
         gaugeCount.setVisibility(showWindow && planned>0 ? View.VISIBLE : View.GONE);
         set(gaugeCount,confirmed+t(R.string.of)+planned+t(R.string.cycles_confirmed));
-        gaugeHint.setVisibility(running || showWindow ? View.GONE : View.VISIBLE);
+        gaugeHint.setVisibility(awaiting || checkingStart ? View.VISIBLE : View.GONE);
         set(gaugeHint, awaiting || checkingStart ? "…" : dashboardTemperature(target));
         long kiaResume = KiaBackoff.until(prefs);
         boolean kiaPaused = kiaResume > now;
@@ -2692,8 +2814,8 @@ public final class MainActivity extends Activity {
         set(nextDay, !linked || needsLink ? t(R.string.link_kia_connect) : !alarms ? t(R.string.exact_alarms_needed)
             : nextStart > 0 ? nextType + "\n" + format(nextStart, "EEE d MMM")
             : continuation ? (kiaPaused ? t(R.string.wait_for_the_end_of_the) : t(R.string.next_cycle_awaits_kia))
-            : pausedUntil > now ? t(R.string.weekly_planning_paused) : prefs.getBoolean("enabled", false)
-                ? t(R.string.no_start_planned) : t(R.string.weekly_planning_is_turned_off));
+            : mode == 2 && (pausedUntil > now || !prefs.getBoolean("enabled", false))
+                ? t(R.string.weekly_planning_paused) : t(R.string.no_start_planned));
         String step = checkingStart ? t(R.string.cockpit_checking_battery) : awaiting ? t(R.string.wait_for_confirmation_from_kia)
             : stopPending && !kiaPaused ? t(R.string.wait_for_stop_confirmation_from_kia)
             : stopPending ? t(R.string.stop_not_confirmed_by_kia)
@@ -2715,7 +2837,7 @@ public final class MainActivity extends Activity {
         stopButton.setVisibility(canStop ? View.VISIBLE : View.GONE);
         stopButton.setEnabled(!KiaStartService.stopInProgress());
         set(stopButton, KiaStartService.stopInProgress() ? t(R.string.stopping_climate) : t(R.string.stop));
-        onceButton.setVisibility(mode == 1 && ready ? View.VISIBLE : View.GONE);
+        onceButton.setVisibility(mode == 1 ? View.VISIBLE : View.GONE);
         weeklyAction.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
         onceButton.setEnabled(!onceActive);
         set(onceButton, onceActive ? t(R.string.one_time_period_is_running) : onceStart > now
@@ -2740,7 +2862,7 @@ public final class MainActivity extends Activity {
         repeatAction.setVisibility(mode == 0 && !canStop && ready && prefs.contains("previousManualMinutes") ? View.VISIBLE : View.GONE);
         preflightAction.setVisibility(displayedNext == null ? View.GONE : View.VISIBLE);
         nextPreviewCard.setVisibility(View.VISIBLE);
-        refreshSettingsSummaries();
+        if (section == 2) refreshSettingsSummaries();
         boolean showAccountDetails = accountExpanded || !linked || needsLink || !alarms;
         set(accountState, needsLink ? t(R.string.re_pairing_required) : linked
             ? t(R.string.linked) + prefs.getString("kiaModel", "e-Niro") + (showAccountDetails ? "   ▴" : "   ›")
@@ -2754,9 +2876,86 @@ public final class MainActivity extends Activity {
         alarmPermission.setVisibility(alarms ? View.GONE : View.VISIBLE);
         boolean alertsWanted = prefs.getBoolean("notifyDepartureDelay", false) || prefs.getBoolean("notifyWindowEnd", true)
             || prefs.getBoolean("notifyStartLimit", true) || prefs.getBoolean("notifyStartFailure", true);
-        alertPermission.setVisibility(alertsWanted && !WindowAlerts.permitted(this) ? View.VISIBLE : View.GONE);
+        alertPermission.setVisibility(!WindowAlerts.permitted(this) ? View.VISIBLE : View.GONE);
+        set(notificationState, t(R.string.audit_notifications_state) + " · "
+            + t(WindowAlerts.permitted(this) ? R.string.allowed : R.string.disabled));
         set(access, alarms ? t(R.string.exact_alarms_are_allowed) : t(R.string.exact_alarms_require_permission));
         refreshHistory();
+    }
+
+    private static String readableDuration(int minutes) {
+        return minutes<60?minutes+" min":String.format(AppLanguage.locale(),t(R.string.audit_duration_hours),minutes/60,minutes%60);
+    }
+
+    private void quickDuration(LinearLayout form, NumberPicker picker, Runnable changed) {
+        var row=new LinearLayout(this);
+        row.setOrientation(stackControls()?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);
+        form.addView(row,-1,-2);
+        Button[] choices=new Button[3];
+        var more=addButton(form,"",false,()->{});
+        picker.setVisibility(View.GONE);form.addView(picker,-1,dp(140));
+        Runnable update=()->{
+            int selected=pickedDuration(picker);
+            for(int i=0;i<choices.length;i++) if(choices[i]!=null) {
+                styleButton(choices[i],selected==(i+1)*15,8);
+                choices[i].setSelected(selected==(i+1)*15);
+            }
+            set(more,t(R.string.audit_more_duration)+" · "+readableDuration(selected)+"  "+(picker.getVisibility()==View.VISIBLE?"⌃":"⌄"));
+            changed.run();
+        };
+        for(int i=0;i<choices.length;i++) {
+            int minutes=(i+1)*15;
+            choices[i]=addButton(row,minutes+" min",false,()->{
+                String[] values=picker.getDisplayedValues();
+                for(int n=0;n<values.length;n++) if(values[n].equals(Integer.toString(minutes))) picker.setValue(n);
+                picker.setVisibility(View.GONE);update.run();
+            });
+            choices[i].setMinWidth(0);choices[i].setMinimumWidth(0);
+            choices[i].setLayoutParams(row.getOrientation()==LinearLayout.VERTICAL
+                ?new LinearLayout.LayoutParams(-1,dp(48)):new LinearLayout.LayoutParams(0,dp(48),1));
+        }
+        more.setOnClickListener(v->{picker.setVisibility(picker.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);update.run();});
+        picker.setOnValueChangedListener((v,a,b)->update.run());update.run();
+    }
+
+    private void showRefreshNotice(String message) {
+        set(refreshNotice, message); refreshNotice.setVisibility(View.VISIBLE);
+    }
+
+    private void explainStartRequirements() {
+        boolean account = !KiaCloud.linked(this) || KiaCloud.needsLink(this);
+        new AlertDialog.Builder(this).setTitle(t(R.string.audit_requirements))
+            .setMessage(t(account ? R.string.link_kia_connect : R.string.exact_alarms_require_permission))
+            .setNegativeButton(t(R.string.cancel),null)
+            .setPositiveButton(t(account ? R.string.to_settings : R.string.allow_exact_alarms),(d,w) -> {
+                showSection(2);
+                var body=settingsBodies.get("Kia Connect"); body.setVisibility(View.VISIBLE);
+                accountExpanded=true; refresh();
+                if(!account) alarmPermission.performClick();
+            }).show();
+    }
+
+    private long nextWeeklyTime(int day, int minutes, int duration, boolean ready) {
+        var zone=ZoneId.systemDefault();
+        var date=LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY).plusDays(day);
+        var moment=date.atStartOfDay().plusMinutes(minutes-(ready?duration:0)).atZone(zone);
+        if(moment.toInstant().toEpochMilli()<System.currentTimeMillis()) moment=moment.plusWeeks(1);
+        return moment.toInstant().toEpochMilli();
+    }
+
+    private String compactClimateSummary(Planner.ClimateOptions options) {
+        return (options.profile()<0?t(R.string.standard_heating):ClimateProfiles.get(prefs,options.profile()).name())
+            + " · "+temperatureLabel(options.temperature())
+            + (options.customHeat()?"\n"+t(R.string.own_heating):"");
+    }
+
+    private String climateSummary(Planner.ClimateOptions options) {
+        String name=options.profile()<0?t(R.string.standard_heating):ClimateProfiles.get(prefs,options.profile()).name();
+        if(options.customHeat()) name+=" · "+t(R.string.own_heating);
+        String details=name+" · "+temperatureLabel(options.temperature());
+        if((options.heat() & Planner.HEAT_WHEEL)!=0) details+=" · "+t(R.string.steering_wheel_heating);
+        if((options.heat() & Planner.HEAT_MIRRORS)!=0) details+=" · "+t(R.string.mirrors_and_rear_window);
+        return details+"\n"+t(R.string.windshield_defrost)+" · "+windshieldLabel(options.heat(),options.threshold());
     }
 
     private String upcomingClimateDetails(Schedule.Slot slot, ClimateIndicator.Reading reading) {
@@ -2780,8 +2979,8 @@ public final class MainActivity extends Activity {
     }
 
     private void updateClimateIcon(ClimateIndicator.Reading reading, boolean active) {
-        int icon = R.drawable.ic_ui_snow;
-        int tint = ICE;
+        int icon = active ? R.drawable.ic_ui_snow : R.drawable.ic_ui_fan;
+        int tint = active ? ICE : MUTED;
         String estimate = null;
         if (active) {
             switch (reading.mode()) {
@@ -2801,7 +3000,7 @@ public final class MainActivity extends Activity {
         }
         if (shownClimateIcon != icon) {
             shownClimateIcon = icon;
-            decorate(overall, icon, ACCENT, 23);
+            decorate(overall, icon, tint, 23);
         }
         if (!java.util.Objects.equals(overall.getTooltipText(), estimate)) overall.setTooltipText(estimate);
         String description = estimate == null ? overall.getText().toString() : overall.getText() + " · " + estimate;
@@ -2846,7 +3045,7 @@ public final class MainActivity extends Activity {
                 long time = item.optLong("time", 0);
                 if (time >= cutoff) entries.add(new HistoryEntry(time, item.optString("message"),
                     item.optLong("session"), item.optLong("end"), item.optBoolean("confirmed"), false,
-                    item.optString("outcome"), item.optString("cause")));
+                    item.optString("outcome"), item.optString("cause"),item.optString("event")));
             }
         } catch (JSONException ignored) {}
         if (entries.isEmpty()) {
@@ -2859,7 +3058,7 @@ public final class MainActivity extends Activity {
         HistoryEntry latest=null;
         for(var entry:entries) if(latest==null || entry.time()>latest.time()) latest=entry;
         set(latestActivity,latest==null ? t(R.string.cockpit_no_activity)
-            : format(latest.time(),"EEE d MMM · HH:mm")+"\n"+latest.message());
+            : format(latest.time(),"EEE d MMM · HH:mm")+"\n"+eventLabel(latest.event())+latest.message());
         if (entries.isEmpty()) entries.add(new HistoryEntry(0, t(R.string.no_notifications_yet)));
 
         var groups = new java.util.LinkedHashMap<Long, ArrayList<HistoryEntry>>();
@@ -2886,7 +3085,7 @@ public final class MainActivity extends Activity {
             int planned = Math.max(confirmed, Schedule.cycleCount(entry.session(), end));
             String result = historyResult(group, confirmed, planned);
             visible.add(new HistoryEntry(entry.time(), range + "\n" + result,
-                entry.session(), end, false, true, "", ""));
+                entry.session(), end, false, true, "", "", ""));
             if (expanded) visible.addAll(group);
         }
         entries = visible;
@@ -2921,9 +3120,20 @@ public final class MainActivity extends Activity {
         return confirmed + t(R.string.of) + planned + t(R.string.cycles_confirmed);
     }
 
+    private static String eventLabel(String event) {
+        int label=switch(event) {
+            case "REQUEST" -> R.string.audit_event_request;
+            case "CONFIRMATION" -> R.string.audit_event_confirmed;
+            case "STATUS" -> R.string.audit_event_status;
+            case "ERROR" -> R.string.audit_event_error;
+            default -> 0;
+        };
+        return label==0?"":t(label)+" · ";
+    }
+
     private record HistoryEntry(long time, String message, long session, long end, boolean confirmed, boolean header,
-                                String outcome, String cause) {
-        HistoryEntry(long time, String message) { this(time, message, 0, 0, false, false, "", ""); }
+                                String outcome, String cause, String event) {
+        HistoryEntry(long time, String message) { this(time, message, 0, 0, false, false, "", "", ""); }
     }
 
     private final class HistoryAdapter extends BaseAdapter {
@@ -2938,7 +3148,7 @@ public final class MainActivity extends Activity {
             var entry = getItem(position);
             String value = entry.time() == 0 ? entry.message() : entry.header()
                 ? format(entry.session(), "EEE d MMM") + "  " + entry.message()
-                : format(entry.time(), "EEE d MMM · HH:mm") + " · " + entry.message();
+                : format(entry.time(), "EEE d MMM · HH:mm") + " · " + eventLabel(entry.event()) + entry.message();
             row.setTypeface(Typeface.DEFAULT, entry.header() ? Typeface.BOLD : Typeface.NORMAL);
             set(row, value);
             boolean expanded = entry.header() && expandedHistory.contains(entry.session());
@@ -2947,7 +3157,7 @@ public final class MainActivity extends Activity {
             row.setCompoundDrawablePadding(dp(12));
             if (Build.VERSION.SDK_INT >= 30) row.setStateDescription(entry.header()
                 ? expanded ? t(R.string.expanded) : t(R.string.collapsed) : null);
-            row.setTextColor(entry.time() == 0 ? MUTED : INK);
+            row.setTextColor(entry.time() == 0 ? MUTED : "ERROR".equals(entry.event()) ? 0xffffb7ad : INK);
             row.setPadding(entry.session() > 0 && !entry.header() ? dp(12) : 0, dp(9), 0, dp(9));
             return row;
         }
@@ -2961,6 +3171,7 @@ public final class MainActivity extends Activity {
             .remove("monitoringStart").remove("monitoredContinuation").remove("observedOffFor")
             .remove("kiaStartLimitedUntil").remove("confirmedManualStopAt").remove("activeRunEnd").remove("activeConfirmedCycles")
             .remove("onceStart").remove("onceEnd")
+            .remove("climateObservedAt").remove("climateObservedOn")
             .remove("doorsLocked").remove("doorsMeasuredAt").remove("locationMeasuredAt").remove("latestStartOutcome")
             .remove("latencySamples").remove("latencyAverage").remove("latencyLastSample")
             .remove("battery").remove("batteryTime").remove("climateEnvironmentTime").remove("climateOutside")
@@ -3047,9 +3258,11 @@ public final class MainActivity extends Activity {
         page.addView(panel, layout);
         if (page == sections[2] && title != null) {
             panel.setPadding(0,0,0,0);layout.topMargin=0;
-            if(title.equals(t(R.string.climate_profiles)) || title.equals(t(R.string.notifications)) || title.equals("Kia Connect")) {
+            if(title.equals(t(R.string.climate_profiles)) || title.equals(t(R.string.notifications)) || title.equals("Kia Connect")
+                    || title.equals(t(R.string.audit_conditions)) || title.equals(t(R.string.energy_capacity_title))) {
                 String category = title.equals(t(R.string.climate_profiles)) ? t(R.string.cockpit_climate)
-                    : title.equals(t(R.string.notifications)) ? t(R.string.cockpit_preferences) : t(R.string.cockpit_connection);
+                    : title.equals(t(R.string.notifications)) ? t(R.string.cockpit_preferences) : title.equals(t(R.string.audit_conditions)) ? t(R.string.audit_planning_group)
+                    : title.equals(t(R.string.energy_capacity_title)) ? t(R.string.audit_data_group) : t(R.string.audit_vehicle_group);
                 var categoryLabel=text(category.toUpperCase(AppLanguage.locale()),11,MUTED,true);
                 categoryLabel.setLetterSpacing(0.10f);categoryLabel.setPadding(dp(8),dp(16),0,dp(4));
                 panel.addView(categoryLabel);
@@ -3066,7 +3279,7 @@ public final class MainActivity extends Activity {
                 : title.equals(t(R.string.app_language)) ? R.drawable.ic_ui_language
                 : title.equals(t(R.string.manual_operation)) ? R.drawable.ic_ui_shield
                 : title.equals(t(R.string.backup_weekly_planning)) ? R.drawable.ic_ui_backup
-                : title.equals(t(R.string.conditions_for_planned_takeoffs)) ? R.drawable.ic_ui_rules
+                : title.equals(t(R.string.audit_conditions)) ? R.drawable.ic_ui_rules
                 : title.equals(t(R.string.cockpit_support)) ? R.drawable.ic_ui_support : R.drawable.ic_ui_list;
             decorate(heading, icon, ACCENT, 20);
             var summaryText=text("",11,MUTED,false);
@@ -3121,7 +3334,7 @@ public final class MainActivity extends Activity {
     private void refreshSettingsSummaries() {
         for(var entry:settingsHeadings.entrySet()) {
             String title=entry.getKey(), summary="";
-            if(title.equals(t(R.string.climate_profiles))) summary=generalProfileName();
+            if(title.equals(t(R.string.climate_profiles))) summary=climateSummary(Planner.climateOptions(prefs,null,ZoneId.systemDefault()));
             else if(title.equals(t(R.string.standard_heating))) {
                 summary=temperatureLabel(Planner.temperatureHalves(prefs))+" · "+t(R.string.windshield)
                     +windshieldLabel(Planner.defaultHeat(prefs),prefs.getInt("windshieldThreshold",ClimateProfiles.DEFAULT_THRESHOLD));
@@ -3134,8 +3347,13 @@ public final class MainActivity extends Activity {
                 int count=0;
                 for(String key:new String[]{"notifyWindowEnd","notifyPreflight","notifyExtension","notifyStartLimit","notifyStartFailure"})
                     if(prefs.getBoolean(key,true)) count++;
-                summary=prefs.getBoolean("quietAlerts",false) ? t(R.string.silent_notification_mode) : count+"/5 · "+t(R.string.notifications);
-            } else if(title.equals(t(R.string.conditions_for_planned_takeoffs))) {
+                if(prefs.getBoolean("notifyDepartureDelay",false)) count++;
+                summary=(prefs.getBoolean("quietAlerts",false) ? t(R.string.silent_notification_mode) : count+"/6 · "+t(R.string.notifications))
+                    + " · Android " + t(WindowAlerts.permitted(this) ? R.string.allowed : R.string.disabled);
+            } else if(title.equals(t(R.string.energy_capacity_title))) {
+                summary = String.format(AppLanguage.locale(),"%.1f kWh · ",EnergySettings.capacity(this))
+                    + t(EnergySettings.confirmedCapacity(this) ? R.string.energy_capacity_confirmed : R.string.energy_capacity_assumed);
+            } else if(title.equals(t(R.string.audit_conditions))) {
                 int minimum=prefs.getInt("minimumUnpluggedBattery",0);
                 summary=t(R.string.traction_battery)+" · "+(minimum>0 ? "> "+minimum+"%" : t(R.string.off));
                 if(prefs.getBoolean("skipMild",false)) summary+=" · "+prefs.getInt("mildMin",18)+"–"+prefs.getInt("mildMax",22)+" °C";

@@ -31,6 +31,9 @@ public final class RuntimeCheck extends Instrumentation {
             } else if ("energy-report".equals(phase)) {
                 EnergyReportCheck.run(this, context);
                 results.putString("stream", "\nEnergy report totals, midnight split, deduplication, empty days and three report screens passed.\n");
+            } else if ("cockpit-audit".equals(phase)) {
+                CockpitAuditCheck.run(context);
+                results.putString("stream", "\nCockpit profile precedence, season boundaries and observation freshness checks passed.\n");
             } else if ("battery-guard".equals(phase)) {
                 BatteryGuardCheck.run(context);
                 results.putString("stream", "\nBattery guard and manual refresh regression checks passed.\n");

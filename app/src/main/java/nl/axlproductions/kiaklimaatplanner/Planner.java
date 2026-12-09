@@ -81,18 +81,25 @@ public final class Planner extends BroadcastReceiver {
         int[] window = matchingWindow(prefs, originalWeekly(prefs, slot), zone);
         int assigned = assignedProfile(prefs, slot, window);
         long time = slot == null ? System.currentTimeMillis() : slot.time();
-        int selected = assigned >= 0 ? assigned : ClimateRules.profile(prefs, time, zone);
-        var profile = selected >= 0 ? ClimateProfiles.get(prefs, selected) : null;
         int localHeat = assigned < 0 && window != null ? windowHeat(prefs, window[0], window[1]) : DEFAULT_HEAT;
-        boolean customHeat = localHeat != DEFAULT_HEAT;
-        int heating = customHeat ? localHeat : profile == null ? defaultHeat(prefs) : profile.heat();
-        int threshold = customHeat || profile == null
-            ? prefs.getInt("windshieldThreshold", ClimateProfiles.DEFAULT_THRESHOLD) : profile.threshold();
-        int temperature = profile == null ? temperatureHalves(prefs) : profile.temperature();
+        var resolved = resolveClimateOptions(prefs, time, assigned, localHeat, zone);
+        int temperature = resolved.temperature();
         if (slot != null && isManual(prefs, slot) && manualPart(prefs, slot.time()) == null) {
             temperature = prefs.getInt("manualTemperature", temperature);
         }
-        return new ClimateOptions(selected, temperature, heating, threshold, customHeat);
+        return new ClimateOptions(resolved.profile(), temperature, resolved.heat(), resolved.threshold(), resolved.customHeat());
+    }
+
+    /** Shared resolver for saved schedules, unsaved editors and actual execution. */
+    static ClimateOptions resolveClimateOptions(SharedPreferences prefs, long time, int assigned, int localHeat, ZoneId zone) {
+        int selected = assigned >= 0 ? assigned : ClimateRules.profile(prefs, time, zone);
+        var profile = selected >= 0 ? ClimateProfiles.get(prefs, selected) : null;
+        boolean customHeat = assigned < 0 && localHeat != DEFAULT_HEAT;
+        int heating = customHeat ? localHeat : profile == null ? defaultHeat(prefs) : profile.heat();
+        int threshold = customHeat || profile == null
+            ? prefs.getInt("windshieldThreshold", ClimateProfiles.DEFAULT_THRESHOLD) : profile.threshold();
+        return new ClimateOptions(selected, profile == null ? temperatureHalves(prefs) : profile.temperature(),
+            heating, threshold, customHeat);
     }
 
     private static int assignedProfile(SharedPreferences prefs, Schedule.Slot slot, int[] window) {
@@ -757,6 +764,12 @@ public final class Planner extends BroadcastReceiver {
         note(context, message, 0, 0, false);
     }
 
+    enum Event { REQUEST, CONFIRMATION, STATUS, ERROR, INFO }
+
+    static void event(Context context, String message, Event event) {
+        note(context,message,0,0,false,null,null,event);
+    }
+
     enum Outcome { UNLOCKED, UNCONFIRMED, REFUSED, STOPPED, RULE }
 
     static void note(Context context, String message, long session, long end, boolean confirmed) {
@@ -769,6 +782,12 @@ public final class Planner extends BroadcastReceiver {
 
     static synchronized void note(Context context, String message, long session, long end, boolean confirmed,
                                   Outcome outcome, StartLedger.Cause cause) {
+        Event event=confirmed?Event.CONFIRMATION:outcome==Outcome.UNCONFIRMED || outcome==Outcome.REFUSED?Event.ERROR:Event.INFO;
+        note(context,message,session,end,confirmed,outcome,cause,event);
+    }
+
+    static synchronized void note(Context context, String message, long session, long end, boolean confirmed,
+                                  Outcome outcome, StartLedger.Cause cause, Event event) {
         var prefs = prefs(context);
         long now = System.currentTimeMillis();
         if (outcome != null && session > 0) {
@@ -779,7 +798,7 @@ public final class Planner extends BroadcastReceiver {
         }
         var history = new org.json.JSONArray();
         try {
-            var newest = new org.json.JSONObject().put("time", now).put("message", message);
+            var newest = new org.json.JSONObject().put("time", now).put("message", message).put("event",event.name());
             if (session > 0) newest.put("session", session).put("end", end).put("confirmed", confirmed);
             if (outcome != null) newest.put("outcome", outcome.name());
             if (cause != null) newest.put("cause", cause.name());
@@ -931,7 +950,8 @@ public final class Planner extends BroadcastReceiver {
     static synchronized void rememberExternalClimate(Context context, long measured, boolean active) {
         var prefs = prefs(context);
         if (measured <= 0 || measured < prefs.getLong("externalClimateChecked", 0)) return;
-        var update = prefs.edit().putLong("externalClimateChecked", measured);
+        var update = prefs.edit().putLong("externalClimateChecked", measured)
+            .putLong("climateObservedAt", measured).putBoolean("climateObservedOn", active);
         if (active && measured > prefs.getLong("confirmedStart", 0) && cycleEnd(context) <= measured) {
             update.putLong("externalClimateSeen", measured);
         } else {
@@ -1448,7 +1468,8 @@ public final class Planner extends BroadcastReceiver {
         ReportSessions.finished(context, prefs.getLong("reportStopSession", 0), System.currentTimeMillis(), "STOPPED", "KIA_CONFIRMED");
         var update = prefs.edit().remove("cycleEnd").remove("stopVehiclePending").remove("externalClimateSeen")
             .remove("reportStopSession")
-            .putLong("externalClimateChecked", System.currentTimeMillis());
+            .putLong("externalClimateChecked", System.currentTimeMillis())
+            .putLong("climateObservedAt", System.currentTimeMillis()).putBoolean("climateObservedOn", false);
         if (prefs.contains("stopVehiclePending") && manuallyStopped(prefs)) {
             update.putLong("confirmedManualStopAt", prefs.getLong("manualStopAt", 0));
         }

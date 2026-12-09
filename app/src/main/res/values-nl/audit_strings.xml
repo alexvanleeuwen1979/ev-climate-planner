@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audit_last_on">Laatst bekend: actief</string>
+    <string name="audit_last_off">Laatst bekend: uit</string>
+    <string name="audit_paused_slots">Ingesteld · weekplanning gepauzeerd</string>
+    <string name="audit_weekly_help">Herhaalt elke week. Dagschakelaars bewaren je keuzes wanneer de weekplanning gepauzeerd is.</string>
+    <string name="audit_general">Algemeen (automatisch)</string>
+    <string name="audit_ready_help">Verwachte tijden. Kia-bevestiging of aanvraaglimieten kunnen start en einde vertragen.</string>
+    <string name="audit_more_duration">Andere duur</string>
+    <string name="audit_profile_help">Een eigen tijdvakprofiel gaat voor. Anders geldt het seizoensprofiel, daarna het algemene profiel. Zonder profiel geldt standaardverwarming.</string>
+    <string name="audit_rules_help">De accugrens geldt ook voor handmatig starten. Comfort- en thuisvoorwaarden worden voor de betreffende geplande start gecontroleerd.</string>
+    <string name="audit_configured">Ingesteld</string>
+    <string name="audit_requirements">Actie nodig vóór starten</string>
+    <string name="audit_refresh_done">Statuscontrole voltooid</string>
+    <string name="audit_refreshing">Voertuigstatus controleren…</string>
+    <string name="audit_ready_checks">Vóór starten: accu en toepasselijke voorwaarden worden gecontroleerd.</string>
+    <string name="audit_notifications_state">Android-meldingen</string>
+    <string name="audit_conditions">Startvoorwaarden</string>
+    <string name="audit_vehicle_group">Voertuig en verbinding</string>
+    <string name="audit_planning_group">Planning en voorwaarden</string>
+    <string name="audit_data_group">Gegevens en app</string>
+    <string name="audit_backup_scope">Bevat weektijdvakken, profielen en standaardverwarming. Zonder inloggegevens, locatie, meldingsvoorkeuren en historie.</string>
+    <string name="audit_watch_delivery">Aflevering op je watch hangt ook af van Samsung-meldingsdoorgifte. Controleer dit met de testmelding.</string>
+    <string name="audit_event_request">Aanvraag</string>
+    <string name="audit_event_confirmed">Kia bevestigd</string>
+    <string name="audit_event_status">Statuscontrole</string>
+    <string name="audit_event_error">Probleem</string>
+    <string name="audit_duration_hours">%1$d u %2$d min</string>
+</resources>

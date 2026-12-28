@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kia_notification_watch_access">Kia-Benachrichtigungen lesen erlauben</string>
+    <string name="kia_notification_watch_explain">Wenn Kia nach dem Entriegeln meldet, dass die Klimatisierung nicht verfügbar ist, wird der Zeitraum sofort beendet. Aktiviere den Benachrichtigungszugriff für diese App in Android. Keine zusätzlichen Kia-Anfragen.</string>
     <string name="audit_last_on">Zuletzt bekannt: aktiv</string>
     <string name="audit_last_off">Zuletzt bekannt: aus</string>
     <string name="audit_paused_slots">Eingerichtet · Wochenplan pausiert</string>

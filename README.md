@@ -12,11 +12,11 @@ Open the downloaded APK on Android 8.0 or later. Each version remains available 
 
 An independent Android app for scheduling remote cabin climate on compatible European Kia vehicles. Live vehicle testing so far has been on a European Kia e-Niro. The app can link other Kia models exposed by the European Kia Connect service and lets you choose a vehicle if your account contains more than one. It controls one selected vehicle at a time. Model, model year, trim, country and Kia Connect capabilities can affect what works. This project is unaffiliated with Kia. Choose Dutch, English, German, French or Spanish in Settings. The app follows a supported phone language initially and otherwise uses English.
 
-## Latest release — 0.6.8 · Clearer Cockpit controls
+## Latest release — 0.6.9 · Detect climate interruption
 
 A compact idle dashboard distinguishes current Kia observations from last-known or unknown status. Planning editors and execution share effective profiles, including seasonal selection. Quick duration choices, clearer paused-day states with a subtle green glow, reorganized settings, persistent refresh feedback and typed activity entries make the existing controls easier to understand. Reports from 0.6.7 remain available.
 
-[Download 0.6.8 and read the changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.8). These UI improvements add no Kia polling. [Read the technical and design review](docs/cockpit-review.md).
+[Download 0.6.9 and read the changes and limitations](https://github.com/alexvanleeuwen1979/ev-climate-planner/releases/tag/v0.6.9). This release can end a running period when the official Kia app reports that climate control became unavailable after unlocking. Enable notification access in Android through the app’s Notifications settings. Existing vehicle-status reads also detect unlocking; no additional Kia polling was added. [Read the Cockpit technical and design review](docs/cockpit-review.md).
 
 The GitHub APK uses the public release signing certificate. An earlier developer/debug installation may require exporting the planning, uninstalling that build, and signing in again after installing this release. Existing public 0.5.8 and 0.5.9 installations can update with the same release certificate.
 

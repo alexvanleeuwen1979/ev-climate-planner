@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kia_notification_watch_access">Allow reading Kia notifications</string>
+    <string name="kia_notification_watch_explain">For immediate end detection when Kia reports climate unavailable after you unlock the car. Enable notification access for this app in Android settings. No extra Kia requests.</string>
     <string name="audit_last_on">Last known: active</string>
     <string name="audit_last_off">Last known: off</string>
     <string name="audit_paused_slots">Configured · weekly schedule paused</string>

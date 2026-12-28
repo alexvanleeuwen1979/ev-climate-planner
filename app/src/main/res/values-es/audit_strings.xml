@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kia_notification_watch_access">Permitir leer notificaciones de Kia</string>
+    <string name="kia_notification_watch_explain">El período termina cuando Kia indica que la climatización no está disponible tras desbloquear el coche. Activa el acceso a las notificaciones para esta app en Android. Sin solicitudes adicionales a Kia.</string>
     <string name="audit_last_on">Último estado: activo</string>
     <string name="audit_last_off">Último estado: apagado</string>
     <string name="audit_paused_slots">Configurado · programación semanal pausada</string>

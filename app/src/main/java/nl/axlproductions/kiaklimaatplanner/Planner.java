@@ -1368,6 +1368,22 @@ public final class Planner extends BroadcastReceiver {
         recordInUse(context, slot);
     }
 
+    static synchronized boolean finishFromKiaNotification(Context context, long postedAt) {
+        var slot = watchedSlot(context);
+        if (slot == null) return false;
+        var prefs = prefs(context);
+        long confirmed = prefs.getLong("confirmedStart", 0);
+        long now = System.currentTimeMillis();
+        if (postedAt < confirmed || postedAt > now + 5_000
+                || postedAt <= prefs.getLong("kiaEndNotificationAt", 0)) return false;
+        prefs.edit().putLong("kiaEndNotificationAt", postedAt).apply();
+        ClimateEnergy.finish(context, slot.time(), postedAt, ClimateEnergy.End.UNLOCKED, null);
+        completeWindow(context, slot.session(), slot.end());
+        prefs.edit().putBoolean("climateObservedOn", false).putLong("climateObservedAt", postedAt).apply();
+        recordInUse(context, slot);
+        return true;
+    }
+
     private static void recordInUse(Context context, Schedule.Slot slot) {
         prefs(context).edit().putLong("finishedOnUnlock", System.currentTimeMillis()).apply();
         note(context, t(R.string.period_completed_the_car_is_unlocked), slot.session(), slot.end(), false, Outcome.UNLOCKED);

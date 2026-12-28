@@ -1489,6 +1489,9 @@ public final class MainActivity extends Activity {
         accountDetails.addView(access);
         notificationState=text("",13,INK,true);notifications.addView(notificationState);
         notifications.addView(text(t(R.string.audit_watch_delivery),12,MUTED,false));
+        notifications.addView(text(t(R.string.kia_notification_watch_explain),12,MUTED,false));
+        addButton(notifications, t(R.string.kia_notification_watch_access), false, () ->
+            openFromPlanner(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         alertToggle(notifications, t(R.string.end_of_period), "notifyWindowEnd");
         alertToggle(notifications, t(R.string.readiness_setting), "notifyPreflight");
         alertToggle(notifications, t(R.string.extension_reminder_setting), "notifyExtension");

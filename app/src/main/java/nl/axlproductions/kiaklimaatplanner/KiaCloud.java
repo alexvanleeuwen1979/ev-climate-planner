@@ -370,6 +370,12 @@ final class KiaCloud {
         var prefs = Planner.prefs(context);
         int percentage = reading.optInt("percentage", -1);
         long time = reading.optLong("time", 0);
+        long now = System.currentTimeMillis();
+        if (reading.optBoolean("inUse") && time >= prefs.getLong("confirmedStart", 0)
+                && time >= now - 2 * Schedule.MINUTE && time <= now + 5_000) {
+            var watched = Planner.watchedSlot(context);
+            if (watched != null) Planner.finishWatchedWindow(context, watched);
+        }
         if (percentage >= 0 && percentage <= 100 && time > 0 && time <= System.currentTimeMillis() + 5_000
                 && time >= prefs.getLong("batteryTime", 0) && linked(context)) {
             prefs.edit().putInt("battery", percentage).putLong("batteryTime", time).apply();

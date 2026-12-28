@@ -28,6 +28,10 @@ final class CockpitAuditCheck {
         require(CockpitState.observation(now-3*Schedule.MINUTE,false,now)==CockpitState.Observation.FRESH_OFF,"Fresh off boundary wrong");
         require(CockpitState.observation(now-3*Schedule.MINUTE-1,false,now)==CockpitState.Observation.STALE_OFF,"Stale off presented as current");
         require(CockpitState.observation(now-4*Schedule.MINUTE,true,now)==CockpitState.Observation.STALE_ON,"Stale on presented as current");
+        require(KiaNotificationWatch.unavailable("Klimaatregeling niet beschikbaar"),"Dutch Kia end message missed");
+        require(KiaNotificationWatch.unavailable("Climate control not available"),"English Kia end message missed");
+        require(!KiaNotificationWatch.unavailable("Klimaatregeling wordt over vijf minuten afgesloten"),"Warning mistaken for end");
+        require(!Planner.finishFromKiaNotification(context,now),"Unrelated notification ended an inactive window");
         p.edit().clear().commit();
         Planner.event(context,"Synthetic confirmed stop",Planner.Event.CONFIRMATION);
         try {
@@ -35,6 +39,15 @@ final class CockpitAuditCheck {
             require(event.getString("event").equals("CONFIRMATION"),"Typed event missing");
             require(!event.optBoolean("confirmed"),"Stop confirmation must not increment climate start count");
         } catch(org.json.JSONException error) { throw new AssertionError(error); }
+        var state=Planner.prefs(context);
+        state.edit().clear().putLong("lastStart",now-30_000).putLong("confirmedStart",now-29_000)
+            .putLong("monitoringStart",now-30_000).putLong("activeSession",now-60_000)
+            .putLong("activeEnd",now+20*Schedule.MINUTE).putLong("cycleEnd",now+14*Schedule.MINUTE)
+            .putInt("activeConfirmedCycles",1).commit();
+        require(!Planner.finishFromKiaNotification(context,now-30_000),"Old Kia message ended active period");
+        require(Planner.finishFromKiaNotification(context,now),"Fresh Kia message did not end period");
+        require(state.getLong("cycleEnd",-1)==0 && !state.contains("activeEnd"),"Countdown remains after interruption");
+        require(!Planner.finishFromKiaNotification(context,now),"Duplicate Kia message ended period twice");
     }
     private static void require(boolean value,String message) {if(!value)throw new AssertionError(message);}
 }

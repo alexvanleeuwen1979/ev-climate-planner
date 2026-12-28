@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kia_notification_watch_access">Kia-meldingen laten lezen</string>
+    <string name="kia_notification_watch_explain">Hiermee eindigt het tijdvak meteen als Kia na ontgrendelen meldt dat klimaatregeling niet beschikbaar is. Geef deze app toegang tot meldingen in Android-instellingen. Geen extra Kia-aanvragen.</string>
     <string name="audit_last_on">Laatst bekend: actief</string>
     <string name="audit_last_off">Laatst bekend: uit</string>
     <string name="audit_paused_slots">Ingesteld · weekplanning gepauzeerd</string>

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="kia_notification_watch_access">Autoriser la lecture des notifications Kia</string>
+    <string name="kia_notification_watch_explain">La période se termine dès que Kia signale que la climatisation est indisponible après le déverrouillage. Activez l’accès aux notifications pour cette application dans Android. Aucune requête Kia supplémentaire.</string>
     <string name="audit_last_on">Dernier état : actif</string>
     <string name="audit_last_off">Dernier état : arrêté</string>
     <string name="audit_paused_slots">Configuré · programme hebdomadaire en pause</string>
